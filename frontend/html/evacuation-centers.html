@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evacuation Centers - Flood Management System</title>
+    
+    <!-- Global Styles -->
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    
+    <!-- Page-Specific Styles -->
+    <link rel="stylesheet" href="../css/pages/evacuation.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Evacuation Centers</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchCenters" placeholder="Search centers...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item active" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="addCenterBtn">➕ Add Center</button>
+                    <button class="btn-secondary" id="filterBtn">📊 Filter</button>
+                    <button class="btn-secondary" id="mapViewBtn">🗺️ Map View</button>
+                </div>
+                <div class="controls-right">
+                    <select id="filterCapacity" class="filter-select">
+                        <option value="">All Capacities</option>
+                        <option value="small">Small (< 100)</option>
+                        <option value="medium">Medium (100-500)</option>
+                        <option value="large">Large (> 500)</option>
+                    </select>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Full">Full</option>
+                    </select>
+                </div>
+            </controls-section>
+
+            <!-- Key Metrics -->
+            <section class="metrics-section">
+                <div class="metric-card">
+                    <div class="metric-icon">🏢</div>
+                    <div class="metric-info">
+                        <div class="metric-label">Total Centers</div>
+                        <div class="metric-value" id="totalCenters">0</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">👥</div>
+                    <div class="metric-info">
+                        <div class="metric-label">Total Capacity</div>
+                        <div class="metric-value" id="totalCapacity">0</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">📍</div>
+                    <div class="metric-info">
+                        <div class="metric-label">Currently Occupied</div>
+                        <div class="metric-value" id="totalOccupied">0</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">📊</div>
+                    <div class="metric-info">
+                        <div class="metric-label">Occupancy Rate</div>
+                        <div class="metric-value" id="occupancyRate">0%</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Evacuation Centers Grid -->
+            <section class="centers-section">
+                <h2 class="section-title">Evacuation Centers</h2>
+                
+                <div class="centers-grid" id="centersGrid">
+                    <!-- Populated by JavaScript -->
+                </div>
+                
+                <div id="noCentersMessage" class="no-data" style="display: none;">
+                    No evacuation centers found
+                </div>
+            </section>
+
+            <!-- Center Details Modal -->
+            <div id="centerModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 id="modalTitle">Center Details</h2>
+                        <button class="modal-close" id="modalClose">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="modalCancel">Close</button>
+                        <button class="btn-primary" id="modalAction">Edit</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add/Edit Center Modal -->
+            <div id="editCenterModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="editModalTitle">Add Evacuation Center</h2>
+                        <button class="modal-close" id="editModalClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="centerForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="centerName">Center Name *</label>
+                                    <input type="text" id="centerName" name="name" placeholder="e.g., Community Hall" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="centerLocation">Location *</label>
+                                    <input type="text" id="centerLocation" name="location" placeholder="e.g., North Zone, Main Street" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="centerCapacity">Capacity *</label>
+                                    <input type="number" id="centerCapacity" name="capacity" placeholder="Number of people" min="1" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="centerOccupants">Current Occupants *</label>
+                                    <input type="number" id="centerOccupants" name="occupants" placeholder="Number of people" min="0" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="centerContact">Contact Person *</label>
+                                    <input type="text" id="centerContact" name="contact" placeholder="Name and phone" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="centerStatus">Status *</label>
+                                    <select id="centerStatus" name="status" required>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                        <option value="Full">Full</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="centerAmenities">Amenities</label>
+                                <textarea id="centerAmenities" name="amenities" placeholder="Food, Water, Medical, Electricity, etc." rows="3"></textarea>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="centerNotes">Notes</label>
+                                <textarea id="centerNotes" name="notes" placeholder="Additional information about the center" rows="3"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="editModalCancel">Cancel</button>
+                        <button class="btn-primary" id="editModalSubmit">Save Center</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Capacity Chart -->
+            <section class="chart-section">
+                <h2 class="section-title">Capacity Utilization</h2>
+                <div class="chart-container">
+                    <canvas id="capacityChart" height="100"></canvas>
+                </div>
+            </section>
+
+            <!-- Centers Table -->
+            <section class="table-section">
+                <h2 class="section-title">Centers List</h2>
+                
+                <div class="table-container">
+                    <table class="centers-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Location</th>
+                                <th>Capacity</th>
+                                <th>Occupied</th>
+                                <th>Utilization</th>
+                                <th>Status</th>
+                                <th>Contact</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="centersTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                    <div id="noTableDataMessage" class="no-data" style="display: none;">
+                        No evacuation centers found
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <!-- Global Scripts -->
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <!-- Page-Specific Script -->
+    <script src="../js/pages/evacuation.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'evacuation-centers';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>

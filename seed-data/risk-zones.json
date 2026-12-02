@@ -1,0 +1,34 @@
+[
+  {
+    "zone": "Zone-A",
+    "risk_level": "Critical",
+    "population_at_risk": 10000,
+    "description": "High-risk flood zone near riverbank",
+    "latitude": -1.310,
+    "longitude": 36.825
+  },
+  {
+    "zone": "Zone-B",
+    "risk_level": "High",
+    "population_at_risk": 8000,
+    "description": "Residential area with poor drainage",
+    "latitude": -1.305,
+    "longitude": 36.820
+  },
+  {
+    "zone": "Zone-C",
+    "risk_level": "Moderate",
+    "population_at_risk": 5000,
+    "description": "Mixed commercial and residential area",
+    "latitude": -1.290,
+    "longitude": 36.835
+  },
+  {
+    "zone": "Zone-D",
+    "risk_level": "Low",
+    "population_at_risk": 2000,
+    "description": "Well-drained elevated area",
+    "latitude": -1.280,
+    "longitude": 36.810
+  }
+]

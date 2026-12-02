@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incident Reports - Flood Management System</title>
+    
+    <!-- Global Styles -->
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    
+    <!-- Page-Specific Styles -->
+    <link rel="stylesheet" href="../css/pages/incidents.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Incident Reports</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchIncidents" placeholder="Search incidents...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item active" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="reportIncidentBtn">➕ Report Incident</button>
+                    <button class="btn-secondary" id="filterBtn">📊 Filter</button>
+                    <button class="btn-secondary" id="exportBtn">💾 Export</button>
+                </div>
+                <div class="controls-right">
+                    <select id="filterSeverity" class="filter-select">
+                        <option value="">All Severity</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="Reported">Reported</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+            </controls-section>
+
+            <!-- Statistics Cards -->
+            <section class="stats-section">
+                <div class="stat-card critical">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Total Incidents</div>
+                        <div class="stat-value" id="totalIncidents">0</div>
+                    </div>
+                </div>
+                <div class="stat-card high">
+                    <div class="stat-icon">🔴</div>
+                    <div class="stat-info">
+                        <div class="stat-label">In Progress</div>
+                        <div class="stat-value" id="inProgressCount">0</div>
+                    </div>
+                </div>
+                <div class="stat-card medium">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Avg Resolution Time</div>
+                        <div class="stat-value" id="avgResolutionTime">0h</div>
+                    </div>
+                </div>
+                <div class="stat-card low">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Resolved Rate</div>
+                        <div class="stat-value" id="resolvedRate">0%</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Incidents Grid -->
+            <section class="incidents-section">
+                <h2 class="section-title">Incident Reports</h2>
+                
+                <div class="incidents-grid" id="incidentsGrid">
+                    <!-- Populated by JavaScript -->
+                </div>
+                
+                <div id="noIncidentsMessage" class="no-data" style="display: none;">
+                    No incidents found
+                </div>
+            </section>
+
+            <!-- Incident Details Modal -->
+            <div id="incidentModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="modalTitle">Incident Details</h2>
+                        <button class="modal-close" id="modalClose">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="modalCancel">Close</button>
+                        <button class="btn-primary" id="modalAction">Update Status</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Incident Modal -->
+            <div id="reportModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="reportModalTitle">Report Incident</h2>
+                        <button class="modal-close" id="reportModalClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="incidentForm">
+                            <div class="form-group">
+                                <label for="incidentTitle">Incident Title *</label>
+                                <input type="text" id="incidentTitle" name="title" placeholder="Brief description of incident" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="incidentLocation">Location *</label>
+                                    <input type="text" id="incidentLocation" name="location" placeholder="Specific location/address" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="incidentType">Incident Type *</label>
+                                    <select id="incidentType" name="type" required>
+                                        <option value="">Select type</option>
+                                        <option value="Property Damage">Property Damage</option>
+                                        <option value="Injury">Injury/Health</option>
+                                        <option value="Infrastructure">Infrastructure Damage</option>
+                                        <option value="Displacement">People Displacement</option>
+                                        <option value="Livestock">Livestock Loss</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="incidentSeverity">Severity Level *</label>
+                                    <select id="incidentSeverity" name="severity" required>
+                                        <option value="">Select severity</option>
+                                        <option value="Critical">Critical</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="incidentPeopleAffected">People Affected *</label>
+                                    <input type="number" id="incidentPeopleAffected" name="peopleAffected" min="0" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="incidentReporter">Reporter Name *</label>
+                                <input type="text" id="incidentReporter" name="reporter" placeholder="Your name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="incidentContact">Contact Number *</label>
+                                <input type="tel" id="incidentContact" name="contact" placeholder="+1 (555) 123-4567" required>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="incidentDescription">Detailed Description *</label>
+                                <textarea id="incidentDescription" name="description" placeholder="Provide detailed information about the incident..." rows="5" required></textarea>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="incidentAssistanceNeeded">Assistance Needed</label>
+                                <textarea id="incidentAssistanceNeeded" name="assistanceNeeded" placeholder="Medical, shelter, food, equipment, etc." rows="3"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="reportModalCancel">Cancel</button>
+                        <button class="btn-primary" id="reportModalSubmit">Submit Report</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incidents Timeline Chart -->
+            <section class="chart-section">
+                <h2 class="section-title">Incidents Timeline (Last 24 Hours)</h2>
+                <div class="chart-container">
+                    <canvas id="timelineChart" height="100"></canvas>
+                </div>
+            </section>
+
+            <!-- Incidents Table -->
+            <section class="table-section">
+                <h2 class="section-title">Incidents List</h2>
+                
+                <div class="table-container">
+                    <table class="incidents-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Severity</th>
+                                <th>People Affected</th>
+                                <th>Status</th>
+                                <th>Reported</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incidentsTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                    <div id="noTableDataMessage" class="no-data" style="display: none;">
+                        No incidents found
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <!-- Global Scripts -->
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <!-- Page-Specific Script -->
+    <script src="../js/pages/incidents.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'incident-reports';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>

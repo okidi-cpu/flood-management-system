@@ -1,0 +1,30 @@
+[
+  {
+    "zone": "Zone-A",
+    "current_level": 8.5,
+    "threshold_level": 8.0,
+    "status": "Critical",
+    "trend": "Rising"
+  },
+  {
+    "zone": "Zone-B",
+    "current_level": 7.2,
+    "threshold_level": 7.0,
+    "status": "High",
+    "trend": "Stable"
+  },
+  {
+    "zone": "Zone-C",
+    "current_level": 5.2,
+    "threshold_level": 5.5,
+    "status": "Moderate",
+    "trend": "Falling"
+  },
+  {
+    "zone": "Zone-D",
+    "current_level": 2.8,
+    "threshold_level": 3.0,
+    "status": "Low",
+    "trend": "Stable"
+  }
+]

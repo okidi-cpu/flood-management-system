@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help Center - Flood Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0e27; color: #e0e0e0; line-height: 1.6; }
+        .container-main { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: linear-gradient(180deg, #1a1f3a 0%, #0f1226 100%); color: #e0e0e0; padding: 24px; overflow-y: auto; transition: all 0.3s; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar.collapsed { width: 100px; }
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; }
+        .sidebar-logo { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .sidebar-logo-text { display: block; }
+        .sidebar.collapsed .sidebar-logo-text { display: none; }
+        .sidebar-logo-title { font-weight: 700; font-size: 16px; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .sidebar-logo-subtitle { font-size: 12px; color: #7080a0; }
+        .sidebar-toggle { background: rgba(255, 255, 255, 0.08); border: none; color: #00d4ff; cursor: pointer; padding: 8px; border-radius: 8px; font-size: 20px; transition: all 0.3s; }
+        .sidebar-toggle:hover { background: rgba(0, 212, 255, 0.1); }
+        .sidebar-nav { margin-top: 30px; display: flex; flex-direction: column; gap: 10px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #9ca3b8; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 500; width: 100%; text-align: left; transition: all 0.3s; }
+        .nav-item:hover { background: rgba(0, 212, 255, 0.1); color: #00d4ff; transform: translateX(4px); }
+        .nav-item.active { background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border-left: 3px solid #00d4ff; padding-left: 13px; }
+        .nav-item.hidden { display: none; }
+        .sidebar.collapsed .nav-item span:last-child { display: none; }
+        .sidebar-logout { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #ff6b6b; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 500; width: 100%; text-align: left; transition: all 0.3s; }
+        .sidebar-logout:hover { background: rgba(255, 107, 107, 0.1); transform: translateX(4px); }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { background: linear-gradient(90deg, #1a1f3a 0%, #16213e 100%); border-bottom: 1px solid rgba(0, 212, 255, 0.1); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; backdrop-filter: blur(10px); }
+        .header-left { display: flex; align-items: center; gap: 24px; }
+        .header-title { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .role-badge { padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border: 1px solid rgba(0, 212, 255, 0.3); }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 14px; }
+        .username { font-size: 12px; color: #9ca3b8; }
+        .content { flex: 1; overflow-y: auto; padding: 32px; background: #0a0e27; }
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* Help Page Specific Styles */
+        .help-container { max-width: 1400px; margin: 0 auto; }
+        .help-header { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 32px; margin-bottom: 32px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .help-header h1 { font-size: 32px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 12px; }
+        .help-header p { color: #7080a0; font-size: 16px; }
+        
+        .search-box { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 24px; margin-bottom: 32px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .search-input-wrapper { position: relative; }
+        .search-input { width: 100%; padding: 16px 20px 16px 50px; background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; color: #e0e0e0; font-size: 16px; transition: all 0.3s; }
+        .search-input:focus { outline: none; border-color: #00d4ff; box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1); }
+        .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #00d4ff; }
+        
+        .help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .help-card { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); transition: all 0.3s; cursor: pointer; }
+        .help-card:hover { border-color: rgba(0, 212, 255, 0.3); box-shadow: 0 12px 48px rgba(0, 212, 255, 0.1); transform: translateY(-4px); }
+        .help-card-icon { font-size: 48px; margin-bottom: 16px; }
+        .help-card h3 { font-size: 18px; font-weight: 600; color: #e0e0e0; margin-bottom: 8px; }
+        .help-card p { color: #7080a0; font-size: 14px; line-height: 1.6; }
+        
+        .help-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .help-section h2 { font-size: 24px; font-weight: 700; color: #00d4ff; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+        .help-section h3 { font-size: 18px; font-weight: 600; color: #e0e0e0; margin: 20px 0 12px 0; }
+        .help-section p { color: #9ca3b8; font-size: 14px; line-height: 1.8; margin-bottom: 12px; }
+        .help-section ul { margin-left: 24px; margin-bottom: 16px; }
+        .help-section li { color: #9ca3b8; font-size: 14px; line-height: 1.8; margin-bottom: 8px; }
+        .help-section li strong { color: #00d4ff; }
+        
+        .faq-item { background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+        .faq-question { font-weight: 600; color: #e0e0e0; font-size: 16px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .faq-question:hover { color: #00d4ff; }
+        .faq-answer { color: #9ca3b8; font-size: 14px; line-height: 1.8; display: none; }
+        .faq-answer.show { display: block; }
+        
+        .step-list { counter-reset: step; list-style: none; margin-left: 0; }
+        .step-list li { counter-increment: step; position: relative; padding-left: 60px; margin-bottom: 24px; }
+        .step-list li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; }
+        
+        .tip-box { background: rgba(0, 212, 255, 0.1); border-left: 4px solid #00d4ff; padding: 16px; border-radius: 8px; margin: 16px 0; }
+        .tip-box.warning { background: rgba(255, 193, 7, 0.1); border-left-color: #ffc107; }
+        .tip-box.danger { background: rgba(255, 107, 107, 0.1); border-left-color: #ff6b6b; }
+        .tip-box strong { display: block; margin-bottom: 8px; color: #e0e0e0; }
+        
+        .quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin: 20px 0; }
+        .quick-link { background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 8px; padding: 16px; text-align: center; transition: all 0.3s; cursor: pointer; text-decoration: none; color: inherit; display: block; }
+        .quick-link:hover { background: rgba(0, 212, 255, 0.1); border-color: rgba(0, 212, 255, 0.3); transform: translateY(-2px); }
+        .quick-link-icon { font-size: 32px; margin-bottom: 8px; }
+        .quick-link h4 { color: #e0e0e0; font-size: 14px; margin-bottom: 4px; }
+        .quick-link p { color: #7080a0; font-size: 12px; }
+        
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin: 0 4px; }
+        .badge-admin { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .badge-operator { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
+        .badge-viewer { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        
+        .keyboard-shortcut { display: inline-block; background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 4px; padding: 2px 8px; font-family: monospace; font-size: 12px; color: #00d4ff; margin: 0 2px; }
+        
+        .footer { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center; color: #7080a0; font-size: 11px; margin-top: 32px; }
+        
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 212, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.2); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.3); }
+        
+        @media (max-width: 768px) {
+            .help-grid { grid-template-columns: 1fr; }
+            .quick-links { grid-template-columns: 1fr; }
+        }
+    </style>
+
+    <!-- Walkthrough CSS -->
+    <link rel="stylesheet" href="../css/walkthrough.css" />
+</head>
+<body>
+    <div class="container-main">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <span style="font-size: 32px;">💧</span>
+                    <div class="sidebar-logo-text">
+                        <div class="sidebar-logo-title">Flood</div>
+                        <div class="sidebar-logo-subtitle">Management</div>
+                    </div>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            </div>
+            <nav class="sidebar-nav" id="sidebarNav">
+                <button class="nav-item" data-page="dashboard"><span>🏠</span><span>Dashboard</span></button>
+                <button class="nav-item" data-page="monitoring"><span>📊</span><span>Flood Monitoring</span></button>
+                <button class="nav-item" data-page="incidents"><span>📋</span><span>Incident Reports</span></button>
+                <button class="nav-item" data-page="alerts"><span>🔔</span><span>Alerts</span></button>
+                <button class="nav-item" data-page="evacuation"><span>🛡️</span><span>Evacuation</span></button>
+                <button class="nav-item" data-page="rescue"><span>👥</span><span>Rescue Teams</span></button>
+                <button class="nav-item" data-page="weather"><span>🌤️</span><span>Weather</span></button>
+                <button class="nav-item" data-page="map"><span>🗺️</span><span>Risk Map</span></button>
+                <button class="nav-item" data-page="feedback"><span>💬</span><span>Feedback</span></button>
+                <button class="nav-item" data-page="reports"><span>📄</span><span>Reports</span></button>
+                <button class="nav-item" data-page="users"><span>👤</span><span>Users</span></button>
+                <button class="nav-item" data-page="settings"><span>⚙️</span><span>Settings</span></button>
+                <button class="nav-item active" data-page="help"><span>❓</span><span>Help Center</span></button>
+            </nav>
+            <button class="sidebar-logout"><span>🚪</span><span>Logout</span></button>
+        </aside>
+
+        <div class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="header-title" id="pageTitle">Help Center</h1>
+                    <span class="role-badge" id="roleDisplay">Administrator</span>
+                </div>
+                <div class="user-info">
+                    <div>
+                        <div class="username" id="usernameDisplay">Admin User</div>
+                        <div style="font-size: 10px; color: #7080a0;" id="roleNameDisplay">Administrator</div>
+                    </div>
+                    <div class="profile-avatar" id="avatarDisplay">AU</div>
+                </div>
+            </header>
+
+            <div class="content">
+                <div class="page active" id="help">
+                    <div class="help-container">
+                        <!-- Help Header -->
+                        <div class="help-header">
+                            <h1>📚 Welcome to the Help Center</h1>
+                            <p>Find comprehensive guides, tutorials, and answers to help you master the Flood Management System</p>
+                        </div>
+
+                        <!-- Search Box -->
+                        <div class="search-box">
+                            <div class="search-input-wrapper">
+                                <span class="search-icon">🔍</span>
+                                <input type="text" class="search-input" id="helpSearch" placeholder="Search for help topics, features, or questions...">
+                            </div>
+                        </div>
+
+                        <!-- Quick Start Guide Cards -->
+                        <div class="help-grid">
+                            <div class="help-card" onclick="scrollToSection('getting-started')">
+                                <div class="help-card-icon">🚀</div>
+                                <h3>Getting Started</h3>
+                                <p>New to the system? Start here to learn the basics and navigate with confidence.</p>
+                            </div>
+                            <div class="help-card" onclick="scrollToSection('walkthroughs')">
+                                <div class="help-card-icon">🎮</div>
+                                <h3>Interactive Tours</h3>
+                                <p>Learn by doing! Start guided walkthroughs that highlight real UI elements and walk you through features.</p>
+                            </div>
+                            <div class="help-card" onclick="scrollToSection('features')">
+                                <div class="help-card-icon">🎯</div>
+                                <h3>Key Features</h3>
+                                <p>Explore all features including monitoring, alerts, reports, and emergency response.</p>
+                            </div>
+                            <div class="help-card" onclick="scrollToSection('roles')">
+                                <div class="help-card-icon">👥</div>
+                                <h3>Role-Based Guides</h3>
+                                <p>Find guides specific to your role: Administrator, Operator, or Viewer.</p>
+                            </div>
+                            <div class="help-card" onclick="scrollToSection('faq')">
+                                <div class="help-card-icon">❓</div>
+                                <h3>FAQs</h3>
+                                <p>Get quick answers to the most commonly asked questions.</p>
+                            </div>
+                            <div class="help-card" onclick="scrollToSection('troubleshooting')">
+                                <div class="help-card-icon">🔧</div>
+                                <h3>Troubleshooting</h3>
+                                <p>Having issues? Find solutions to common problems and error messages.</p>
+                            </div>
+                            <div class="help-card" onclick="scrollToSection('shortcuts')">
+                                <div class="help-card-icon">⌨️</div>
+                                <h3>Keyboard Shortcuts</h3>
+                                <p>Boost your productivity with helpful keyboard shortcuts.</p>
+                            </div>
+                        </div>
+
+                        <!-- Getting Started Section -->
+                        <div class="help-section" id="getting-started">
+                            <h2>🚀 Getting Started</h2>
+                            <p>Welcome to the Flood Management System! This comprehensive platform helps you monitor flood risks, manage incidents, coordinate rescue operations, and keep communities safe.</p>
+                            
+                            <h3>First Time Login</h3>
+                            <ol class="step-list">
+                                <li>
+                                    <strong>Access the Login Page</strong>
+                                    <p>Navigate to the system URL. You'll see the login page with options to sign in or register.</p>
+                                </li>
+                                <li>
+                                    <strong>Enter Your Credentials</strong>
+                                    <p>Use your username/email and password provided by your administrator. If you don't have an account, contact your system admin.</p>
+                                </li>
+                                <li>
+                                    <strong>Navigate the Dashboard</strong>
+                                    <p>After login, you'll see the main dashboard with an overview of flood status, active alerts, and key metrics.</p>
+                                </li>
+                                <li>
+                                    <strong>Explore the Sidebar</strong>
+                                    <p>Use the left sidebar to navigate between different sections like Monitoring, Incidents, Alerts, and more.</p>
+                                </li>
+                            </ol>
+
+                            <div class="tip-box">
+                                <strong>💡 Pro Tip:</strong>
+                                <p>Click the ☰ button in the sidebar to collapse/expand it for more screen space.</p>
+                            </div>
+
+                            <h3>Understanding the Interface</h3>
+                            <ul>
+                                <li><strong>Sidebar (Left):</strong> Main navigation menu with all system modules</li>
+                                <li><strong>Header (Top):</strong> Shows your current page, role badge, and user profile</li>
+                                <li><strong>Main Content (Center):</strong> Displays the active page's content and data</li>
+                                <li><strong>Status Indicators:</strong> Color-coded badges showing risk levels (🟢 Low, 🟡 Moderate, 🟠 High, 🔴 Critical)</li>
+                            </ul>
+                        </div>
+
+                        <!-- Key Features Section -->
+                        <div class="help-section" id="features">
+                            <h2>🎯 Key Features Guide</h2>
+                            
+                            <h3>📊 Dashboard</h3>
+                            <p>The dashboard provides a real-time overview of the entire flood management system:</p>
+                            <ul>
+                                <li><strong>Summary Cards:</strong> Quick stats on total reports, active alerts, evacuation centers, and rescue teams</li>
+                                <li><strong>Charts:</strong> Visual representation of incidents by region and trends over time</li>
+                                <li><strong>Real-time Updates:</strong> Data refreshes automatically based on system settings</li>
+                            </ul>
+
+                            <h3>📈 Flood Monitoring</h3>
+                            <p>Monitor water levels and flood risks across different locations:</p>
+                            <ul>
+                                <li><strong>Location Cards:</strong> Each monitored area shows current water level and risk status</li>
+                                <li><strong>Risk Levels:</strong>
+                                    <ul>
+                                        <li>🟢 <strong>Low:</strong> Normal conditions, no immediate threat</li>
+                                        <li>🟡 <strong>Moderate:</strong> Elevated levels, monitoring increased</li>
+                                        <li>🟠 <strong>High:</strong> Dangerous levels, prepare for action</li>
+                                        <li>🔴 <strong>Critical:</strong> Immediate action required, evacuation may be needed</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Water Level Trends:</strong> Line chart showing historical and current water level patterns</li>
+                            </ul>
+
+                            <div class="tip-box warning">
+                                <strong>⚠️ Important:</strong>
+                                <p>When a location reaches "Critical" status, automatic alerts are sent to all relevant personnel and emergency protocols are initiated.</p>
+                            </div>
+
+                            <h3>📋 Incident Reports</h3>
+                            <p>Track and manage flood-related incidents:</p>
+                            <ul>
+                                <li><strong>View All Incidents:</strong> Table showing ID, location, type, and status</li>
+                                <li><strong>Status Types:</strong> Active, Monitoring, Resolved, Closed</li>
+                                <li><strong>Filter & Search:</strong> Use filters to find specific incidents by location, type, or status</li>
+                                <li><strong>Update Incidents:</strong> Click on an incident to view details and update status (permissions required)</li>
+                            </ul>
+
+                            <h3>🔔 Alerts & Notifications</h3>
+                            <p>Manage and respond to flood alerts:</p>
+                            <ul>
+                                <li><strong>Alert Levels:</strong> Critical, High, Medium, Low - each with different response protocols</li>
+                                <li><strong>Active Alerts:</strong> Current warnings requiring attention</li>
+                                <li><strong>Alert History:</strong> Past alerts and their resolution status</li>
+                                <li><strong>Notification Settings:</strong> Configure how you receive alerts (email, SMS, push notifications)</li>
+                            </ul>
+
+                            <h3>🛡️ Evacuation Centers</h3>
+                            <p>Manage evacuation center capacity and operations:</p>
+                            <ul>
+                                <li><strong>Center Cards:</strong> Shows each center's capacity and current occupancy</li>
+                                <li><strong>Occupancy Rate:</strong> Percentage showing how full each center is</li>
+                                <li><strong>Availability:</strong> Quickly identify centers with available space</li>
+                                <li><strong>Resource Management:</strong> Track supplies and personnel at each center</li>
+                            </ul>
+
+                            <h3>👥 Rescue Teams</h3>
+                            <p>Coordinate and deploy rescue operations:</p>
+                            <ul>
+                                <li><strong>Team Status:</strong> View all rescue teams and their current assignments</li>
+                                <li><strong>Deployment:</strong> Assign teams to active incidents</li>
+                                <li><strong>Personnel Count:</strong> Track team sizes and availability</li>
+                                <li><strong>Location Tracking:</strong> See where each team is currently deployed</li>
+                            </ul>
+
+                            <h3>🌤️ Weather Data</h3>
+                            <p>Monitor weather conditions affecting flood risk:</p>
+                            <ul>
+                                <li><strong>Current Conditions:</strong> Temperature, precipitation, and weather status for each location</li>
+                                <li><strong>Forecast:</strong> Upcoming weather patterns that may impact flood risk</li>
+                                <li><strong>Historical Data:</strong> Past weather patterns for analysis and planning</li>
+                            </ul>
+
+                            <h3>🗺️ Risk Map</h3>
+                            <p>Interactive map showing flood risk zones:</p>
+                            <ul>
+                                <li><strong>Color-Coded Zones:</strong> Visual representation of risk levels across the region</li>
+                                <li><strong>Interactive Markers:</strong> Click on markers for detailed location information</li>
+                                <li><strong>Layer Controls:</strong> Toggle different data layers (water levels, evacuation routes, etc.)</li>
+                                <li><strong>Zoom & Pan:</strong> Navigate the map to focus on specific areas</li>
+                            </ul>
+
+                            <h3>💬 Community Feedback</h3>
+                            <p>View and manage reports from community members:</p>
+                            <ul>
+                                <li><strong>Recent Reports:</strong> Latest community-submitted flood reports</li>
+                                <li><strong>Location Data:</strong> See where community members are reporting issues</li>
+                                <li><strong>Verification:</strong> Cross-reference community reports with sensor data</li>
+                            </ul>
+
+                            <h3>📄 Reports & Analytics</h3>
+                            <p>Generate and download comprehensive reports:</p>
+                            <ul>
+                                <li><strong>Report Types:</strong> Monthly summaries, critical condition reports, and more</li>
+                                <li><strong>Date Range:</strong> Select specific months and years for historical reports</li>
+                                <li><strong>PDF Export:</strong> Download reports as PDF documents for offline review</li>
+                                <li><strong>Data Visualization:</strong> Charts and graphs included in reports</li>
+                            </ul>
+
+                            <h3>⚙️ Settings</h3>
+                            <p>Customize your system experience:</p>
+                            <ul>
+                                <li><strong>Account Settings:</strong> Update profile information and password</li>
+                                <li><strong>Notification Preferences:</strong> Choose how and when you receive alerts</li>
+                                <li><strong>System Settings:</strong> Configure data refresh intervals and display options</li>
+                                <li><strong>Alert Rules:</strong> Set thresholds for automatic alert generation</li>
+                                <li><strong>Backup & Data:</strong> Export data and manage system backups</li>
+                            </ul>
+                        </div>
+
+                        <!-- Role-Based Guides Section -->
+                        <div class="help-section" id="roles">
+                            <h2>👥 Role-Based Guides</h2>
+                            <p>The Flood Management System has different user roles, each with specific permissions and capabilities:</p>
+
+                            <h3><span class="badge badge-viewer">Viewer</span> Viewer Role</h3>
+                            <p><strong>What you can do:</strong></p>
+                            <ul>
+                                <li>View dashboard and monitoring data</li>
+                                <li>See alerts, incidents, and reports</li>
+                                <li>Access weather data and risk maps</li>
+                                <li>View evacuation center information</li>
+                                <li>Generate and download reports</li>
+                            </ul>
+                            <p><strong>What you cannot do:</strong></p>
+                            <ul>
+                                <li>❌ Create or modify incidents</li>
+                                <li>❌ Send or manage alerts</li>
+                                <li>❌ Deploy rescue teams</li>
+                                <li>❌ Manage users or system settings</li>
+                            </ul>
+
+                            <h3><span class="badge badge-operator">Operator</span> System Operator Role</h3>
+                            <p><strong>What you can do:</strong></p>
+                            <ul>
+                                <li>✅ All Viewer capabilities</li>
+                                <li>✅ Create and update incident reports</li>
+                                <li>✅ Manage alerts and notifications</li>
+                                <li>✅ Coordinate evacuation centers</li>
+                                <li>✅ Deploy and manage rescue teams</li>
+                                <li>✅ Update weather data</li>
+                                <li>✅ Review community feedback</li>
+                            </ul>
+                            <p><strong>What you cannot do:</strong></p>
+                            <ul>
+                                <li>❌ Manage system users</li>
+                                <li>❌ Change system-wide settings</li>
+                                <li>❌ Access administrative controls</li>
+                            </ul>
+
+                            <h3><span class="badge badge-admin">Administrator</span> Administrator Role</h3>
+                            <p><strong>What you can do:</strong></p>
+                            <ul>
+                                <li>✅ All Operator capabilities</li>
+                                <li>✅ Manage all system users</li>
+                                <li>✅ Configure system settings</li>
+                                <li>✅ Set alert rules and thresholds</li>
+                                <li>✅ Perform data backups and exports</li>
+                                <li>✅ Access all system modules</li>
+                                <li>✅ Grant or revoke user permissions</li>
+                            </ul>
+
+                            <div class="tip-box">
+                                <strong>💡 Need Different Permissions?</strong>
+                                <p>Contact your system administrator to request access changes or role upgrades.</p>
+                            </div>
+                        </div>
+
+                        <!-- FAQ Section -->
+                        <div class="help-section" id="faq">
+                            <h2>❓ Frequently Asked Questions</h2>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>How do I reset my password?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>Click on "Forgot password?" on the login page, or go to Settings > Account > Change Password. Enter your current password and your new password (must include uppercase, lowercase, number, and special character, minimum 8 characters).</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>Why am I not receiving alerts?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>Check your notification settings in Settings > Notifications. Ensure that:</p>
+                                    <ul>
+                                        <li>Email/SMS/Push notifications are enabled</li>
+                                        <li>Your contact information is up to date</li>
+                                        <li>Your minimum alert level isn't set too high</li>
+                                        <li>Quiet hours aren't blocking notifications</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>How often is the monitoring data updated?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>Data refresh intervals depend on your system settings (Settings > System). By default:</p>
+                                    <ul>
+                                        <li>Flood Monitoring: Every 2 minutes</li>
+                                        <li>Alerts: Every 1 minute</li>
+                                        <li>Dashboard: Every 5 minutes</li>
+                                    </ul>
+                                    <p>Administrators can adjust these intervals.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>How do I report a new flood incident?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>Navigate to Incident Reports > Click "New Incident" (Operators and Admins only). Fill in the required fields: location, type, severity, and description. Submit the report, and it will be visible to all relevant personnel.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>Can I export data from the system?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>Yes! Go to Settings > Backup & Data. You can export:</p>
+                                    <ul>
+                                        <li>Incident reports</li>
+                                        <li>Alert history</li>
+                                        <li>Monitoring data</li>
+                                        <li>All system data</li>
+                                    </ul>
+                                    <p>Reports can also be generated as PDFs from the Reports page.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>What do the different risk levels mean?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p><strong>🟢 Low:</strong> Normal conditions, water levels within safe range<br>
+                                    <strong>🟡 Moderate:</strong> Elevated levels, increased monitoring required<br>
+                                    <strong>🟠 High:</strong> Dangerous levels, prepare emergency response<br>
+                                    <strong>🔴 Critical:</strong> Immediate threat, activate emergency protocols and evacuation if needed</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>How do I contact support?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>For technical support:</p>
+                                    <ul>
+                                        <li>Email: support@floodmanagement.system</li>
+                                        <li>Go to Settings > About > Contact Support</li>
+                                        <li>Check the system documentation in Settings > About > View Documentation</li>
+                                    </ul>
+                                    <p>For emergency flood response, use the incident reporting and alert systems directly.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>Can I access the system on mobile devices?</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p>Yes! The Flood Management System is responsive and works on tablets and smartphones. For the best experience, use landscape mode on tablets. Some features like the risk map may be easier to use on larger screens.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Troubleshooting Section -->
+                        <div class="help-section" id="troubleshooting">
+                            <h2>🔧 Troubleshooting Guide</h2>
+
+                            <h3>Common Issues & Solutions</h3>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>❌ "Login Failed" or "Invalid Credentials"</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p><strong>Solutions:</strong></p>
+                                    <ul>
+                                        <li>Double-check your username/email and password</li>
+                                        <li>Ensure Caps Lock is off (passwords are case-sensitive)</li>
+                                        <li>Try the "Forgot password?" link to reset your password</li>
+                                        <li>Contact your administrator if your account may be locked</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>🔄 Data not updating or showing stale information</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p><strong>Solutions:</strong></p>
+                                    <ul>
+                                        <li>Refresh the page (F5 or Ctrl+R)</li>
+                                        <li>Check your internet connection</li>
+                                        <li>Verify the system status in Settings > About (should show "Online")</li>
+                                        <li>Clear your browser cache and reload</li>
+                                        <li>Contact admin if the backend server may be down</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>🗺️ Map not loading or showing blank</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p><strong>Solutions:</strong></p>
+                                    <ul>
+                                        <li>Ensure you have a stable internet connection (map tiles load from external servers)</li>
+                                        <li>Disable browser extensions that may block map loading</li>
+                                        <li>Try a different browser (Chrome, Firefox, Edge recommended)</li>
+                                        <li>Check if your browser has JavaScript enabled</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>📧 Not receiving email notifications</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p><strong>Solutions:</strong></p>
+                                    <ul>
+                                        <li>Check your spam/junk folder</li>
+                                        <li>Verify your email address is correct in Settings > Account</li>
+                                        <li>Ensure email notifications are enabled in Settings > Notifications</li>
+                                        <li>Add the system email to your safe senders list</li>
+                                        <li>Contact admin to verify email service is functioning</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <div class="faq-question" onclick="toggleFAQ(this)">
+                                    <span>⚠️ "Permission Denied" when trying to perform an action</span>
+                                    <span>▼</span>
+                                </div>
+                                <div class="faq-answer">
+                                    <p><strong>Solutions:</strong></p>
+                                    <ul>
+                                        <li>Check your role (displayed in the header) - you may not have permission for that action</li>
+                                        <li>Review the Role-Based Guides above to understand your permissions</li>
+                                        <li>Contact your administrator to request additional permissions</li>
+                                        <li>Some actions require Administrator or Operator roles</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="tip-box danger">
+                                <strong>🚨 Emergency Contact:</strong>
+                                <p>If you experience system issues during an active flood emergency, contact your administrator immediately via phone or alternative communication channels. Do not rely solely on the system for emergency coordination if it's malfunctioning.</p>
+                            </div>
+                        </div>
+
+                        <!-- Keyboard Shortcuts Section -->
+                        <div class="help-section" id="shortcuts">
+                            <h2>⌨️ Keyboard Shortcuts</h2>
+                            <p>Speed up your workflow with these shortcuts:</p>
+
+                            <h3>Navigation</h3>
+                            <ul>
+                                <li><span class="keyboard-shortcut">Alt + D</span> - Go to Dashboard</li>
+                                <li><span class="keyboard-shortcut">Alt + M</span> - Go to Flood Monitoring</li>
+                                <li><span class="keyboard-shortcut">Alt + I</span> - Go to Incident Reports</li>
+                                <li><span class="keyboard-shortcut">Alt + A</span> - Go to Alerts</li>
+                                <li><span class="keyboard-shortcut">Alt + H</span> - Go to Help Center (this page)</li>
+                            </ul>
+
+                            <h3>Actions</h3>
+                            <ul>
+                                <li><span class="keyboard-shortcut">Ctrl + F</span> - Search within current page</li>
+                                <li><span class="keyboard-shortcut">F5</span> - Refresh current page</li>
+                                <li><span class="keyboard-shortcut">Esc</span> - Close modals or dialogs</li>
+                                <li><span class="keyboard-shortcut">Ctrl + S</span> - Save current form (when editing)</li>
+                            </ul>
+
+                            <h3>Sidebar</h3>
+                            <ul>
+                                <li><span class="keyboard-shortcut">[</span> - Collapse sidebar</li>
+                                <li><span class="keyboard-shortcut">]</span> - Expand sidebar</li>
+                            </ul>
+
+                            <div class="tip-box">
+                                <strong>💡 Tip:</strong>
+                                <p>Keyboard shortcuts work on all pages. Try them to navigate faster!</p>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Walkthroughs Section -->
+                        <div class="help-section" id="walkthroughs">
+                            <h2>🎮 Interactive Walkthroughs</h2>
+                            <p>Learn by doing! Start an interactive walkthrough to get a guided tour through each feature with real-time highlights and explanations.</p>
+
+                            <div class="tip-box">
+                                <strong>💡 How It Works:</strong>
+                                <p>Click "Start Tour" on any walkthrough below. We'll guide you through the actual system interface with step-by-step highlights and explanations. You can pause, skip, or restart anytime!</p>
+                            </div>
+
+                            <div class="help-grid" id="walkthroughGrid">
+                                <!-- Walkthrough cards will be dynamically generated here -->
+                            </div>
+
+                            <div style="text-align: center; margin-top: 24px;">
+                                <button class="walkthrough-btn walkthrough-btn-secondary" onclick="resetAllWalkthroughs()" style="padding: 12px 24px;">
+                                    🔄 Reset All Walkthrough Progress
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Quick Links Section -->
+                        <div class="help-section">
+                            <h2>🔗 Quick Links</h2>
+                            <p>Jump directly to any section of the system:</p>
+                            
+                            <div class="quick-links">
+                                <a class="quick-link" onclick="navigateToPage('dashboard')">
+                                    <div class="quick-link-icon">🏠</div>
+                                    <h4>Dashboard</h4>
+                                    <p>System overview & metrics</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('monitoring')">
+                                    <div class="quick-link-icon">📊</div>
+                                    <h4>Flood Monitoring</h4>
+                                    <p>Water levels & risks</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('incidents')">
+                                    <div class="quick-link-icon">📋</div>
+                                    <h4>Incident Reports</h4>
+                                    <p>Track & manage incidents</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('alerts')">
+                                    <div class="quick-link-icon">🔔</div>
+                                    <h4>Alerts</h4>
+                                    <p>Warnings & notifications</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('evacuation')">
+                                    <div class="quick-link-icon">🛡️</div>
+                                    <h4>Evacuation Centers</h4>
+                                    <p>Capacity & management</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('rescue')">
+                                    <div class="quick-link-icon">👥</div>
+                                    <h4>Rescue Teams</h4>
+                                    <p>Deployment & coordination</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('weather')">
+                                    <div class="quick-link-icon">🌤️</div>
+                                    <h4>Weather Data</h4>
+                                    <p>Conditions & forecasts</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('map')">
+                                    <div class="quick-link-icon">🗺️</div>
+                                    <h4>Risk Map</h4>
+                                    <p>Interactive flood map</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('reports')">
+                                    <div class="quick-link-icon">📄</div>
+                                    <h4>Reports</h4>
+                                    <p>Generate & download</p>
+                                </a>
+                                <a class="quick-link" onclick="navigateToPage('settings')">
+                                    <div class="quick-link-icon">⚙️</div>
+                                    <h4>Settings</h4>
+                                    <p>Customize your experience</p>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="footer">
+                            <p>📚 Help Center v1.0 | Flood Management System | Last Updated: April 2026</p>
+                            <p style="margin-top: 8px;">Need more help? Contact support at support@floodmanagement.system</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Walkthrough Configs & Scripts -->
+    <script src="../js/walkthrough-configs.js"></script>
+    <script src="../js/walkthrough.js"></script>
+
+    <!-- Global Scripts -->
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <!-- Help Page Script -->
+    <script>
+        // Sidebar Toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        });
+
+        // Navigation Items
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const page = this.getAttribute('data-page');
+                if (page && page !== 'help') {
+                    navigateToPage(page);
+                }
+            });
+        });
+
+        // Logout Button
+        document.querySelector('.sidebar-logout').addEventListener('click', function() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // Scroll to Section
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // Toggle FAQ Items
+        function toggleFAQ(element) {
+            const answer = element.nextElementSibling;
+            const arrow = element.querySelector('span:last-child');
+            
+            if (answer.classList.contains('show')) {
+                answer.classList.remove('show');
+                arrow.textContent = '▼';
+            } else {
+                // Close all other FAQs
+                document.querySelectorAll('.faq-answer').forEach(a => a.classList.remove('show'));
+                document.querySelectorAll('.faq-question span:last-child').forEach(a => a.textContent = '▼');
+                
+                answer.classList.add('show');
+                arrow.textContent = '▲';
+            }
+        }
+
+        // Search Functionality
+        document.getElementById('helpSearch').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const sections = document.querySelectorAll('.help-section');
+            
+            sections.forEach(section => {
+                const text = section.textContent.toLowerCase();
+                if (searchTerm === '' || text.includes(searchTerm)) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+
+            // Also search FAQ items
+            const faqItems = document.querySelectorAll('.faq-item');
+            faqItems.forEach(item => {
+                const question = item.querySelector('.faq-question span:first-child').textContent.toLowerCase();
+                const answer = item.querySelector('.faq-answer').textContent.toLowerCase();
+                
+                if (searchTerm === '' || question.includes(searchTerm) || answer.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+
+        // Page name to HTML file mapping
+        const pageRoutes = {
+            'dashboard': 'dashboard.html',
+            'monitoring': 'flood-monitoring.html',
+            'incidents': 'incident-reports.html',
+            'alerts': 'alerts-notifications.html',
+            'evacuation': 'evacuation-centers.html',
+            'rescue': 'rescue-teams.html',
+            'weather': 'weather-data.html',
+            'map': 'risk-zones-map.html',
+            'feedback': 'community-feedback.html',
+            'reports': 'dashboard.html', // Reports is in dashboard
+            'users': 'system-users.html',
+            'settings': 'settings.html',
+            'help': 'help.html'
+        };
+
+        // Navigate to Page
+        function navigateToPage(page) {
+            const route = pageRoutes[page];
+            if (route) {
+                window.location.href = route;
+            } else {
+                console.error('Unknown page:', page);
+            }
+        }
+
+        // Load user info (same as dashboard)
+        function loadUserInfo() {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('usernameDisplay').textContent = user.username || 'User';
+            document.getElementById('roleNameDisplay').textContent = user.role || 'User';
+            document.getElementById('roleDisplay').textContent = user.role || 'User';
+            
+            const initials = ((user.firstName || 'U')[0] + (user.lastName || '')[0]).toUpperCase();
+            document.getElementById('avatarDisplay').textContent = initials || 'U';
+        }
+
+        // Generate Walkthrough Cards
+        function generateWalkthroughCards() {
+            const grid = document.getElementById('walkthroughGrid');
+            if (!grid || !window.WALKTHROUGH_CONFIGS) return;
+
+            grid.innerHTML = '';
+
+            Object.values(window.WALKTHROUGH_CONFIGS).forEach(config => {
+                const isCompleted = walkthroughManager.isWalkthroughCompleted(config.id);
+                const card = document.createElement('div');
+                card.className = `walkthrough-card ${isCompleted ? 'completed' : ''}`;
+                card.innerHTML = `
+                    <div class="walkthrough-card-header">
+                        <div class="walkthrough-card-icon">${config.icon}</div>
+                        <div>
+                            <div class="walkthrough-card-title">${config.title}</div>
+                            <div class="walkthrough-card-meta">${config.steps.length} steps • ${config.page}</div>
+                        </div>
+                    </div>
+                    <div class="walkthrough-card-description">${config.description}</div>
+                    <div class="walkthrough-card-footer">
+                        ${isCompleted 
+                            ? '<span class="walkthrough-badge walkthrough-badge-completed">✓ Completed</span>'
+                            : '<span class="walkthrough-badge walkthrough-badge-new">Interactive Tour</span>'
+                        }
+                        <button class="walkthrough-btn-${isCompleted ? 'restart' : 'start'}" onclick="startWalkthrough('${config.id}')">
+                            ${isCompleted ? '🔄 Restart' : '▶️ Start Tour'}
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Start Walkthrough
+        function startWalkthrough(id) {
+            walkthroughManager.startWalkthrough(id);
+        }
+
+        // Reset All Walkthroughs
+        function resetAllWalkthroughs() {
+            if (confirm('Are you sure you want to reset all walkthrough progress? You will be able to retake all tours.')) {
+                walkthroughManager.resetAllProgress();
+                generateWalkthroughCards();
+                alert('All walkthrough progress has been reset!');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            generateWalkthroughCards();
+        });
+    </script>
+</body>
+</html>

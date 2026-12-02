@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0e27; color: #e0e0e0; line-height: 1.6; }
+        .container-main { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: linear-gradient(180deg, #1a1f3a 0%, #0f1226 100%); color: #e0e0e0; padding: 24px; overflow-y: auto; transition: all 0.3s; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar.collapsed { width: 100px; }
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; }
+        .sidebar-logo { display: flex; align-items: center; gap: 12px; }
+        .sidebar-logo-text { display: block; }
+        .sidebar.collapsed .sidebar-logo-text { display: none; }
+        .sidebar-logo-title { font-weight: 700; font-size: 16px; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .sidebar-logo-subtitle { font-size: 12px; color: #7080a0; }
+        .sidebar-toggle { background: rgba(255, 255, 255, 0.08); border: none; color: #00d4ff; cursor: pointer; padding: 8px; border-radius: 8px; font-size: 20px; }
+        .sidebar-nav { margin-top: 30px; display: flex; flex-direction: column; gap: 10px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #9ca3b8; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 500; width: 100%; text-align: left; transition: all 0.3s; }
+        .nav-item:hover { background: rgba(0, 212, 255, 0.1); color: #00d4ff; transform: translateX(4px); }
+        .nav-item.active { background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border-left: 3px solid #00d4ff; padding-left: 13px; }
+        .nav-item.hidden { display: none; }
+        .sidebar.collapsed .nav-item span:last-child { display: none; }
+        .sidebar-logout { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #ff6b6b; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 500; width: 100%; text-align: left; transition: all 0.3s; }
+        .sidebar-logout:hover { background: rgba(255, 107, 107, 0.1); transform: translateX(4px); }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { background: linear-gradient(90deg, #1a1f3a 0%, #16213e 100%); border-bottom: 1px solid rgba(0, 212, 255, 0.1); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+        .header-title { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .role-badge { padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border: 1px solid rgba(0, 212, 255, 0.3); }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 14px; }
+        .username { font-size: 12px; color: #9ca3b8; }
+        .content { flex: 1; overflow-y: auto; padding: 32px; background: #0a0e27; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 32px; }
+        .card { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); transition: all 0.3s; }
+        .card:hover { border-color: rgba(0, 212, 255, 0.3); box-shadow: 0 12px 48px rgba(0, 212, 255, 0.1); transform: translateY(-4px); }
+        .card-icon { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 16px; background: rgba(0, 212, 255, 0.1); }
+        .card-label { font-size: 11px; color: #7080a0; font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .card-value { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+        .chart-container { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 32px; }
+        .chart-header h2 { font-size: 16px; font-weight: 600; color: #e0e0e0; margin-bottom: 16px; }
+        .chart-canvas { position: relative; height: 220px; }
+        .table-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); margin-bottom: 32px; overflow: hidden; }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid rgba(0, 212, 255, 0.1); }
+        .table-header h2 { font-size: 16px; font-weight: 600; color: #e0e0e0; }
+        table { width: 100%; border-collapse: collapse; }
+        thead { background: rgba(0, 212, 255, 0.05); }
+        th, td { padding: 12px 16px; text-align: left; font-size: 11px; border-bottom: 1px solid rgba(0, 212, 255, 0.05); color: #9ca3b8; }
+        th { font-weight: 600; color: #00d4ff; }
+        tbody tr:hover { background: rgba(0, 212, 255, 0.05); }
+        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+        .status-active { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .status-monitoring { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+        .status-controlled { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        .status-resolved { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
+        .footer { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center; color: #7080a0; font-size: 11px; }
+        .map-container { width: 100%; height: 500px; border-radius: 12px; margin-bottom: 32px; border: 1px solid rgba(0, 212, 255, 0.1); overflow: hidden; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 212, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.2); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.3); }
+        .btn-download { padding: 10px 20px; border: none; border-radius: 8px; color: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.3s; width: 100%; margin-top: 12px; }
+        .btn-download:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .modal.active { display: flex; }
+        .modal-content { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 16px; width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); animation: modalSlideIn 0.3s ease-out; }
+        .modal-content.modal-lg { max-width: 900px; }
+        .modal-content.modal-sm { max-width: 500px; }
+        @keyframes modalSlideIn { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 24px 32px; border-bottom: 1px solid rgba(0, 212, 255, 0.2); }
+        .modal-header h2 { font-size: 20px; color: #00d4ff; margin: 0; }
+        .modal-close { background: none; border: none; color: #ff6b6b; font-size: 32px; cursor: pointer; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: all 0.3s; }
+        .modal-close:hover { background: rgba(255, 107, 107, 0.1); transform: rotate(90deg); }
+        .modal-body { padding: 32px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 24px 32px; border-top: 1px solid rgba(0, 212, 255, 0.2); }
+        
+        /* Form Styles */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .form-row.single { grid-template-columns: 1fr; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; font-weight: 500; color: #9ca3b8; }
+        .form-group label .required { color: #ff6b6b; margin-left: 4px; }
+        .form-control { padding: 10px 14px; border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; background: rgba(10, 14, 39, 0.6); color: #e0e0e0; font-size: 14px; transition: all 0.3s; font-family: inherit; }
+        .form-control:focus { outline: none; border-color: #00d4ff; box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1); }
+        .form-control::placeholder { color: #7080a0; }
+        select.form-control { cursor: pointer; }
+        textarea.form-control { resize: vertical; min-height: 80px; }
+        .form-error { color: #ff6b6b; font-size: 12px; display: none; }
+        .form-error.show { display: block; }
+        
+        /* Button Styles */
+        .btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: linear-gradient(135deg, #0066cc, #0099ff); color: white; }
+        .btn-primary:hover { background: linear-gradient(135deg, #0077dd, #00aaff); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 102, 204, 0.3); }
+        .btn-success { background: linear-gradient(135deg, #28a745, #20c997); color: white; }
+        .btn-success:hover { background: linear-gradient(135deg, #2ebd55, #30d9a7); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(40, 167, 69, 0.3); }
+        .btn-danger { background: linear-gradient(135deg, #dc3545, #ff6b6b); color: white; }
+        .btn-danger:hover { background: linear-gradient(135deg, #e74555, #ff7b7b); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(220, 53, 69, 0.3); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.1); color: #e0e0e0; border: 1px solid rgba(255, 255, 255, 0.2); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.3); }
+        .btn-warning { background: linear-gradient(135deg, #ffc107, #ff9800); color: #1a1f3a; }
+        .btn-warning:hover { background: linear-gradient(135deg, #ffd54f, #ffa726); transform: translateY(-2px); }
+        .btn-sm { padding: 6px 14px; font-size: 12px; }
+        .btn-xs { padding: 4px 10px; font-size: 11px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn:disabled:hover { transform: none; }
+        
+        /* Table Action Buttons */
+        .table-actions { display: flex; gap: 6px; }
+        .table-header-actions { display: flex; gap: 12px; align-items: center; }
+        
+        /* Toast Notifications */
+        .toast-container { position: fixed; top: 24px; right: 24px; z-index: 100000; display: flex; flex-direction: column; gap: 12px; }
+        .toast { padding: 16px 24px; border-radius: 10px; color: white; font-size: 14px; font-weight: 500; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); animation: toastSlideIn 0.3s ease-out; min-width: 300px; display: flex; align-items: center; gap: 12px; }
+        @keyframes toastSlideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+        .toast.success { background: linear-gradient(135deg, #28a745, #20c997); }
+        .toast.error { background: linear-gradient(135deg, #dc3545, #ff6b6b); }
+        .toast.info { background: linear-gradient(135deg, #0066cc, #0099ff); }
+        .toast.warning { background: linear-gradient(135deg, #ffc107, #ff9800); color: #1a1f3a; }
+        
+        /* Badge/Status */
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-admin { background: rgba(0, 212, 255, 0.2); color: #00d4ff; border: 1px solid rgba(0, 212, 255, 0.3); }
+        .badge-operator { background: rgba(40, 167, 69, 0.2); color: #28a745; border: 1px solid rgba(40, 167, 69, 0.3); }
+        .badge-responder { background: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.3); }
+        .badge-viewer { background: rgba(108, 117, 125, 0.2); color: #6c757d; border: 1px solid rgba(108, 117, 125, 0.3); }
+        .badge-active { background: rgba(40, 167, 69, 0.2); color: #28a745; border: 1px solid rgba(40, 167, 69, 0.3); }
+        .badge-inactive { background: rgba(108, 117, 125, 0.2); color: #6c757d; border: 1px solid rgba(108, 117, 125, 0.3); }
+        .badge-suspended { background: rgba(220, 53, 69, 0.2); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.3); }
+        
+        /* Loading Spinner */
+        .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: #00d4ff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        @media (max-width: 1024px) { .cards-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container-main">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <span style="font-size: 32px;">💧</span>
+                    <div class="sidebar-logo-text">
+                        <div class="sidebar-logo-title">Flood</div>
+                        <div class="sidebar-logo-subtitle">Management</div>
+                    </div>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            </div>
+            <nav class="sidebar-nav" id="sidebarNav">
+                <button class="nav-item active" data-page="dashboard" data-permission="view_dashboard"><span>🏠</span><span>Dashboard</span></button>
+                <button class="nav-item" data-page="monitoring" data-permission="view_dashboard"><span>📊</span><span>Flood Monitoring</span></button>
+                <button class="nav-item" data-page="incidents" data-permission="manage_incidents"><span>📋</span><span>Incident Reports</span></button>
+                <button class="nav-item" data-page="alerts" data-permission="manage_alerts"><span>🔔</span><span>Alerts</span></button>
+                <button class="nav-item" data-page="evacuation" data-permission="manage_evacuation"><span>🛡️</span><span>Evacuation</span></button>
+                <button class="nav-item" data-page="rescue" data-permission="manage_rescue_teams"><span>👥</span><span>Rescue Teams</span></button>
+                <button class="nav-item" data-page="weather" data-permission="manage_weather"><span>🌤️</span><span>Weather</span></button>
+                <button class="nav-item" data-page="map" data-permission="view_dashboard"><span>🗺️</span><span>Risk Map</span></button>
+                <button class="nav-item" data-page="feedback" data-permission="view_feedback"><span>💬</span><span>Feedback</span></button>
+                <button class="nav-item" data-page="reports" data-permission="view_dashboard"><span>📄</span><span>Reports</span></button>
+                <button class="nav-item" data-page="users" data-permission="manage_users"><span>👤</span><span>Users</span></button>
+                <button class="nav-item" data-page="settings" data-permission="system_settings"><span>⚙️</span><span>Settings</span></button>
+            </nav>
+            <button class="sidebar-logout"><span>🚪</span><span>Logout</span></button>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <!-- HEADER -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="header-title" id="pageTitle">Flood Management System</h1>
+                    <span class="role-badge" id="roleDisplay">Administrator</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <div class="user-info">
+                        <div>
+                            <div class="username" id="usernameDisplay">Admin User</div>
+                        </div>
+                        <div class="profile-avatar" id="avatarDisplay">AU</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTENT -->
+            <div class="content">
+                <!-- DASHBOARD PAGE -->
+                <div class="page active" id="dashboard">
+                    <div class="cards-grid">
+                        <div class="card"><div class="card-icon">🚨</div><p class="card-label">Total Reports</p><p class="card-value" id="totalIncidents">0</p></div>
+                        <div class="card"><div class="card-icon">⚠️</div><p class="card-label">Active Alerts</p><p class="card-value" id="activeAlerts">0</p></div>
+                        <div class="card"><div class="card-icon">🛡️</div><p class="card-label">Evacuation Centers</p><p class="card-value" id="evacCenters">0</p></div>
+                        <div class="card"><div class="card-icon">👥</div><p class="card-label">Rescue Teams</p><p class="card-value" id="rescueTeams">0</p></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-header"><h2>📊 Incidents by Region</h2></div>
+                        <div class="chart-canvas"><canvas id="barChart"></canvas></div>
+                    </div>
+                    <div class="footer"><p>Last updated: Loading...</p></div>
+                </div>
+
+                <!-- INCIDENTS PAGE -->
+                <div class="page" id="incidents">
+                    <div class="table-section">
+                        <div class="table-header">
+                            <h2>📋 Incident Reports</h2>
+                            <div class="table-header-actions">
+                                <button class="btn btn-success btn-sm" id="addIncidentBtn">➕ Report Incident</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead><tr><th>ID</th><th>Location</th><th>Type</th><th>Priority</th><th>Status</th><th>Zone</th><th>Actions</th></tr></thead>
+                            <tbody id="incidentsTableBody"><tr><td colspan="7" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- ALERTS PAGE -->
+                <div class="page" id="alerts">
+                    <div class="table-section">
+                        <div class="table-header">
+                            <h2>🔔 Alerts & Notifications</h2>
+                            <div class="table-header-actions">
+                                <button class="btn btn-success btn-sm" id="addAlertBtn">➕ Create Alert</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead><tr><th>Title</th><th>Type</th><th>Zone</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+                            <tbody id="alertsTableBody"><tr><td colspan="6" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- MAP PAGE -->
+                <div class="page" id="map">
+                    <div class="map-container" id="riskMap"></div>
+                    <div class="cards-grid" id="riskStatsCards">
+                        <div style="text-align:center;padding:32px;">Loading risk zones from database...</div>
+                    </div>
+                    <div class="footer" id="mapFooter"><p>Loading...</p></div>
+                </div>
+
+                <!-- FLOOD MONITORING PAGE -->
+                <div class="page" id="monitoring">
+                    <div class="cards-grid" id="monitoringStats"></div>
+                    <div class="table-section">
+                        <div class="table-header"><h2>📊 Water Level Monitoring</h2></div>
+                        <table>
+                            <thead><tr><th>Location</th><th>Current Level (m)</th><th>Threshold (m)</th><th>Status</th><th>Trend</th><th>Last Updated</th></tr></thead>
+                            <tbody id="monitoringTableBody"><tr><td colspan="6" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- EVACUATION PAGE -->
+                <div class="page" id="evacuation">
+                    <div class="cards-grid" id="evacuationStats"></div>
+                    <div class="table-section">
+                        <div class="table-header">
+                            <h2>🛡️ Evacuation Centers</h2>
+                            <div class="table-header-actions">
+                                <button class="btn btn-success btn-sm" id="addEvacuationBtn">➕ Add Center</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead><tr><th>Name</th><th>Zone</th><th>Capacity</th><th>Occupancy</th><th>Occupancy %</th><th>Status</th><th>Contact</th><th>Actions</th></tr></thead>
+                            <tbody id="evacuationTableBody"><tr><td colspan="8" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- RESCUE TEAMS PAGE -->
+                <div class="page" id="rescue">
+                    <div class="cards-grid" id="rescueStats"></div>
+                    <div class="table-section">
+                        <div class="table-header">
+                            <h2>👥 Rescue Teams</h2>
+                            <div class="table-header-actions">
+                                <button class="btn btn-success btn-sm" id="addRescueBtn">➕ Add Team</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead><tr><th>Team Name</th><th>Zone</th><th>Members</th><th>Status</th><th>Deployment</th><th>Actions</th></tr></thead>
+                            <tbody id="rescueTableBody"><tr><td colspan="6" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- WEATHER PAGE -->
+                <div class="page" id="weather">
+                    <div class="cards-grid" id="weatherCards"></div>
+                    <div class="table-section" style="margin-top: 24px;">
+                        <div class="table-header">
+                            <h2>🌤️ Weather Observations</h2>
+                            <div class="table-header-actions">
+                                <button class="btn btn-success btn-sm" id="addWeatherBtn">➕ Add Weather Data</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead><tr><th>Zone</th><th>Condition</th><th>Temp (°C)</th><th>Humidity</th><th>Rainfall</th><th>Wind</th><th>Updated</th><th>Actions</th></tr></thead>
+                            <tbody id="weatherTableBody"><tr><td colspan="8" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- FEEDBACK PAGE -->
+                <div class="page" id="feedback">
+                    <div class="table-section">
+                        <div class="table-header"><h2>💬 Community Feedback</h2></div>
+                        <table>
+                            <thead><tr><th>User</th><th>Zone</th><th>Message</th><th>Date</th></tr></thead>
+                            <tbody id="feedbackTableBody"><tr><td colspan="4" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- REPORTS PAGE -->
+                <div class="page" id="reports">
+                    <div class="cards-grid">
+                        <div class="card" style="cursor: pointer;" onclick="downloadMonthlyReport()">
+                            <div class="card-icon" style="background: rgba(0, 102, 204, 0.2);">📅</div>
+                            <p class="card-label">Monthly Report</p>
+                            <p style="font-size: 12px; color: #9ca3b8; margin-bottom: 16px;">Complete monthly flood management report with incidents, alerts, and water levels</p>
+                            <button class="btn-download" style="background: linear-gradient(135deg, #0066cc, #0099ff);">Download PDF</button>
+                        </div>
+                        <div class="card" style="cursor: pointer;" onclick="downloadCriticalReport()">
+                            <div class="card-icon" style="background: rgba(204, 0, 0, 0.2);">🚨</div>
+                            <p class="card-label">Critical Incidents</p>
+                            <p style="font-size: 12px; color: #9ca3b8; margin-bottom: 16px;">All critical priority incidents requiring immediate attention</p>
+                            <button class="btn-download" style="background: linear-gradient(135deg, #cc0000, #ff3333);">Download PDF</button>
+                        </div>
+                        <div class="card" style="cursor: pointer;" onclick="downloadHighReport()">
+                            <div class="card-icon" style="background: rgba(255, 102, 0, 0.2);">⚠️</div>
+                            <p class="card-label">High Priority</p>
+                            <p style="font-size: 12px; color: #9ca3b8; margin-bottom: 16px;">High priority incidents that need urgent monitoring</p>
+                            <button class="btn-download" style="background: linear-gradient(135deg, #ff6600, #ff8833);">Download PDF</button>
+                        </div>
+                        <div class="card" style="cursor: pointer;" onclick="downloadLowReport()">
+                            <div class="card-icon" style="background: rgba(0, 153, 0, 0.2);">✅</div>
+                            <p class="card-label">Low Priority</p>
+                            <p style="font-size: 12px; color: #9ca3b8; margin-bottom: 16px;">Low priority incidents for historical tracking</p>
+                            <button class="btn-download" style="background: linear-gradient(135deg, #009900, #33cc33);">Download PDF</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Monthly Report Selector -->
+                    <div class="card" style="max-width: 600px; margin: 32px auto;">
+                        <h3 style="margin-bottom: 20px; color: #00d4ff;">📅 Monthly Report Generator</h3>
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <select id="reportMonth" style="flex: 1; min-width: 120px; padding: 10px; border-radius: 8px; border: 1px solid rgba(0, 212, 255, 0.3); background: #1a1f3a; color: #e0e0e0; font-size: 13px;">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                            <select id="reportYear" style="flex: 1; min-width: 120px; padding: 10px; border-radius: 8px; border: 1px solid rgba(0, 212, 255, 0.3); background: #1a1f3a; color: #e0e0e0; font-size: 13px;">
+                            </select>
+                            <button class="btn-download" style="background: linear-gradient(135deg, #0066cc, #0099ff); padding: 10px 24px;" onclick="downloadMonthlyReport()">Generate Report</button>
+                        </div>
+                    </div>
+                    
+                    <div class="footer"><p>Reports generated from MySQL database data</p></div>
+                </div>
+
+                <!-- USERS PAGE -->
+                <div class="page" id="users">
+                    <div class="table-section">
+                        <div class="table-header">
+                            <h2>👤 System Users</h2>
+                            <div class="table-header-actions">
+                                <button class="btn btn-success btn-sm" id="addUserBtn">➕ Add User</button>
+                                <input type="text" id="userSearchInput" class="form-control" placeholder="Search users..." style="width: 250px; padding: 8px 12px;">
+                            </div>
+                        </div>
+                        <table>
+                            <thead><tr><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="usersTableBody"><tr><td colspan="6" style="text-align:center;padding:32px;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="footer"><p>Data from MySQL database</p></div>
+                </div>
+
+                <!-- SETTINGS PAGE -->
+                <div class="page" id="settings">
+                    <div class="card" style="max-width: 600px; margin: 0 auto;">
+                        <h2 style="margin-bottom: 20px;">⚙️ System Settings</h2>
+                        <div id="settingsContent">
+                            <div style="text-align:center;padding:32px;">Loading system information...</div>
+                        </div>
+                    </div>
+                    <div class="footer"><p>System configuration</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- User Modal - View/Edit -->
+    <div class="modal" id="userModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="userModalTitle">User Details</h2>
+                <button class="modal-close" id="userModalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="userModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="userModalCancel">Close</button>
+                <button class="btn btn-primary" id="userModalEditBtn">Edit User</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit User Modal -->
+    <div class="modal" id="addUserModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="addUserModalTitle">Add New User</h2>
+                <button class="modal-close" id="addUserModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="userForm">
+                    <input type="hidden" id="userId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Username <span class="required">*</span></label>
+                            <input type="text" id="userUsername" class="form-control" placeholder="Enter username" required>
+                            <span class="form-error" id="userUsernameError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name <span class="required">*</span></label>
+                            <input type="text" id="userFullName" class="form-control" placeholder="Enter full name" required>
+                            <span class="form-error" id="userFullNameError"></span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email <span class="required">*</span></label>
+                            <input type="email" id="userEmail" class="form-control" placeholder="email@example.com" required>
+                            <span class="form-error" id="userEmailError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label>Password <span class="required" id="passwordRequired">*</span></label>
+                            <input type="password" id="userPassword" class="form-control" placeholder="Minimum 6 characters">
+                            <span class="form-error" id="userPasswordError"></span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Role <span class="required">*</span></label>
+                            <select id="userRole" class="form-control" required>
+                                <option value="">Select role</option>
+                                <option value="Viewer">Viewer</option>
+                                <option value="Emergency Responder">Emergency Responder</option>
+                                <option value="System Operator">System Operator</option>
+                                <option value="Administrator">Administrator</option>
+                            </select>
+                            <span class="form-error" id="userRoleError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label>Status <span class="required">*</span></label>
+                            <select id="userStatus" class="form-control" required>
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                                <option value="Suspended">Suspended</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="userFormCancel">Cancel</button>
+                <button class="btn btn-success" id="userFormSubmit">Create User</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incident Report Modal -->
+    <div class="modal" id="incidentModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="incidentModalTitle">Report Incident</h2>
+                <button class="modal-close" id="incidentModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="incidentForm">
+                    <input type="hidden" id="incidentId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Location <span class="required">*</span></label>
+                            <input type="text" id="incidentLocation" class="form-control" placeholder="e.g., River Road, Mathare" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Zone <span class="required">*</span></label>
+                            <select id="incidentZone" class="form-control" required>
+                                <option value="">Select zone</option>
+                                <option value="Mathare">Mathare</option>
+                                <option value="Dandora">Dandora</option>
+                                <option value="Kasarani">Kasarani</option>
+                                <option value="Kibera">Kibera</option>
+                                <option value="Mukuru">Mukuru</option>
+                                <option value="Embakasi">Embakasi</option>
+                                <option value="CBD">CBD</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Incident Type <span class="required">*</span></label>
+                            <select id="incidentType" class="form-control" required>
+                                <option value="">Select type</option>
+                                <option value="Flash Flood">Flash Flood</option>
+                                <option value="Water Overflow">Water Overflow</option>
+                                <option value="Storm Drain Issue">Storm Drain Issue</option>
+                                <option value="Tidal Surge">Tidal Surge</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Priority <span class="required">*</span></label>
+                            <select id="incidentPriority" class="form-control" required>
+                                <option value="">Select priority</option>
+                                <option value="Critical">Critical</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="incidentStatus" class="form-control">
+                                <option value="Active">Active</option>
+                                <option value="Monitoring">Monitoring</option>
+                                <option value="Resolved">Resolved</option>
+                                <option value="Escalated">Escalated</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Water Level (m)</label>
+                            <input type="number" step="0.01" id="incidentWaterLevel" class="form-control" placeholder="e.g., 8.50">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Description <span class="required">*</span></label>
+                            <textarea id="incidentDescription" class="form-control" rows="4" placeholder="Describe the incident in detail..." required></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="incidentFormCancel">Cancel</button>
+                <button class="btn btn-success" id="incidentFormSubmit">Report Incident</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weather Data Modal -->
+    <div class="modal" id="weatherModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="weatherModalTitle">Add Weather Data</h2>
+                <button class="modal-close" id="weatherModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="weatherForm">
+                    <input type="hidden" id="weatherId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Zone <span class="required">*</span></label>
+                            <select id="weatherZone" class="form-control" required>
+                                <option value="">Select zone</option>
+                                <option value="Mathare">Mathare</option>
+                                <option value="Dandora">Dandora</option>
+                                <option value="Kasarani">Kasarani</option>
+                                <option value="Kibera">Kibera</option>
+                                <option value="Mukuru">Mukuru</option>
+                                <option value="Embakasi">Embakasi</option>
+                                <option value="CBD">CBD</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Weather Condition <span class="required">*</span></label>
+                            <select id="weatherCondition" class="form-control" required>
+                                <option value="">Select condition</option>
+                                <option value="Clear">Clear</option>
+                                <option value="Partly Cloudy">Partly Cloudy</option>
+                                <option value="Cloudy">Cloudy</option>
+                                <option value="Light Rain">Light Rain</option>
+                                <option value="Moderate Rain">Moderate Rain</option>
+                                <option value="Heavy Rain">Heavy Rain</option>
+                                <option value="Thunderstorm">Thunderstorm</option>
+                                <option value="Storm">Storm</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Temperature (°C)</label>
+                            <input type="number" step="0.1" id="weatherTemperature" class="form-control" placeholder="e.g., 24.5">
+                        </div>
+                        <div class="form-group">
+                            <label>Humidity (%)</label>
+                            <input type="number" id="weatherHumidity" class="form-control" placeholder="e.g., 85" min="0" max="100">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Rainfall (mm)</label>
+                            <input type="number" step="0.1" id="weatherRainfall" class="form-control" placeholder="e.g., 45.5">
+                        </div>
+                        <div class="form-group">
+                            <label>Wind Speed (km/h)</label>
+                            <input type="number" step="0.1" id="weatherWindSpeed" class="form-control" placeholder="e.g., 15.2">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Wind Direction</label>
+                            <input type="text" id="weatherWindDirection" class="form-control" placeholder="e.g., N, NE, SW">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Forecast/Notes</label>
+                            <textarea id="weatherForecast" class="form-control" rows="3" placeholder="Weather forecast and additional notes..."></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="weatherFormCancel">Cancel</button>
+                <button class="btn btn-success" id="weatherFormSubmit">Save Weather Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div class="modal" id="alertModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="alertModalTitle">Create Alert</h2>
+                <button class="modal-close" id="alertModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="alertForm">
+                    <input type="hidden" id="alertId">
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Alert Title <span class="required">*</span></label>
+                            <input type="text" id="alertTitle" class="form-control" placeholder="e.g., Flood Warning - Mathare Area" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Alert Type <span class="required">*</span></label>
+                            <select id="alertType" class="form-control" required>
+                                <option value="">Select type</option>
+                                <option value="Critical">🚨 Critical</option>
+                                <option value="High">⚠️ High</option>
+                                <option value="Moderate">⚡ Moderate</option>
+                                <option value="Info">ℹ️ Info</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Zone <span class="required">*</span></label>
+                            <select id="alertZone" class="form-control" required>
+                                <option value="">Select zone</option>
+                                <option value="Mathare">Mathare</option>
+                                <option value="Dandora">Dandora</option>
+                                <option value="Kasarani">Kasarani</option>
+                                <option value="Kibera">Kibera</option>
+                                <option value="Mukuru">Mukuru</option>
+                                <option value="Embakasi">Embakasi</option>
+                                <option value="CBD">CBD</option>
+                                <option value="All Zones">All Zones</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="alertStatus" class="form-control">
+                                <option value="Active">Active</option>
+                                <option value="Acknowledged">Acknowledged</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Message <span class="required">*</span></label>
+                            <textarea id="alertMessage" class="form-control" rows="5" placeholder="Detailed alert message with instructions for residents..." required></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="alertFormCancel">Cancel</button>
+                <button class="btn btn-success" id="alertFormSubmit">Create Alert</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Evacuation Center Modal -->
+    <div class="modal" id="evacuationModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="evacuationModalTitle">Add Evacuation Center</h2>
+                <button class="modal-close" id="evacuationModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="evacuationForm">
+                    <input type="hidden" id="evacuationId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Center Name <span class="required">*</span></label>
+                            <input type="text" id="evacuationName" class="form-control" placeholder="e.g., Mathare Community Center" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Zone <span class="required">*</span></label>
+                            <select id="evacuationZone" class="form-control" required>
+                                <option value="">Select zone</option>
+                                <option value="Mathare">Mathare</option>
+                                <option value="Dandora">Dandora</option>
+                                <option value="Kasarani">Kasarani</option>
+                                <option value="Kibera">Kibera</option>
+                                <option value="Mukuru">Mukuru</option>
+                                <option value="Embakasi">Embakasi</option>
+                                <option value="CBD">CBD</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Address/Location</label>
+                            <input type="text" id="evacuationAddress" class="form-control" placeholder="Full address or location description">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Maximum Capacity <span class="required">*</span></label>
+                            <input type="number" id="evacuationCapacity" class="form-control" placeholder="e.g., 500" required min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Current Occupancy</label>
+                            <input type="number" id="evacuationOccupancy" class="form-control" placeholder="e.g., 320" min="0" value="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="evacuationStatus" class="form-control">
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                                <option value="Full">Full</option>
+                                <option value="Closed">Closed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Contact Person</label>
+                            <input type="text" id="evacuationContact" class="form-control" placeholder="Name of contact person">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="evacuationPhone" class="form-control" placeholder="e.g., 0712345678">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="evacuationFormCancel">Cancel</button>
+                <button class="btn btn-success" id="evacuationFormSubmit">Save Center</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rescue Team Modal -->
+    <div class="modal" id="rescueModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="rescueModalTitle">Add Rescue Team</h2>
+                <button class="modal-close" id="rescueModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="rescueForm">
+                    <input type="hidden" id="rescueId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Team Name <span class="required">*</span></label>
+                            <input type="text" id="rescueTeamName" class="form-control" placeholder="e.g., Mathare Rescue Team" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Zone <span class="required">*</span></label>
+                            <select id="rescueTeamZone" class="form-control" required>
+                                <option value="">Select zone</option>
+                                <option value="Mathare">Mathare</option>
+                                <option value="Dandora">Dandora</option>
+                                <option value="Kasarani">Kasarani</option>
+                                <option value="Kibera">Kibera</option>
+                                <option value="Mukuru">Mukuru</option>
+                                <option value="Embakasi">Embakasi</option>
+                                <option value="CBD">CBD</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Number of Members <span class="required">*</span></label>
+                            <input type="number" id="rescueTeamMembers" class="form-control" placeholder="e.g., 8" required min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="rescueTeamStatus" class="form-control">
+                                <option value="Available">Available</option>
+                                <option value="Active">Active (Deployed)</option>
+                                <option value="On Break">On Break</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Current Deployment</label>
+                            <input type="text" id="rescueTeamDeployment" class="form-control" placeholder="e.g., Mathare Area (Flood Response) or N/A">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div class="form-group">
+                            <label>Equipment & Supplies</label>
+                            <textarea id="rescueTeamEquipment" class="form-control" rows="3" placeholder="List available equipment: boats, life jackets, ropes, first aid kits, etc."></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="rescueFormCancel">Cancel</button>
+                <button class="btn btn-success" id="rescueFormSubmit">Save Team</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/dashboard.js"></script>
+</html>
+

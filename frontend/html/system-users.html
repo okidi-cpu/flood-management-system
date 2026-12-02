@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Users - Flood Management System</title>
+    
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/users.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">System Users</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchUsers" placeholder="Search users...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item active" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <main class="main-content">
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="addUserBtn">➕ Add User</button>
+                    <button class="btn-secondary" id="exportBtn">💾 Export</button>
+                </div>
+                <div class="controls-right">
+                    <select id="filterRole" class="filter-select">
+                        <option value="">All Roles</option>
+                        <option value="Administrator">Administrator</option>
+                        <option value="System Operator">System Operator</option>
+                        <option value="Viewer">Viewer</option>
+                        <option value="Emergency Responder">Emergency Responder</option>
+                    </select>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="stats-section">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-value" id="totalUsers">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Active Users</div>
+                        <div class="stat-value" id="activeUsers">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">👨‍💼</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Admins</div>
+                        <div class="stat-value" id="adminCount">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <div class="stat-label">New This Month</div>
+                        <div class="stat-value" id="newThisMonth">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-section">
+                <h2 class="section-title">Users List</h2>
+                <div class="table-container">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Last Active</th>
+                                <th>Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                        </tbody>
+                    </table>
+                    <div id="noUsersMessage" class="no-data" style="display: none;">
+                        No users found
+                    </div>
+                </div>
+            </section>
+
+            <div id="userModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="modalTitle">User Details</h2>
+                        <button class="modal-close" id="modalClose">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="modalCancel">Close</button>
+                        <button class="btn-primary" id="modalAction">Edit User</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="addUserModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="addUserTitle">Add New User</h2>
+                        <button class="modal-close" id="addUserClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="userForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="userName">Full Name *</label>
+                                    <input type="text" id="userName" name="name" placeholder="First and last name" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="userEmail">Email Address *</label>
+                                    <input type="email" id="userEmail" name="email" placeholder="user@example.com" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="userUsername">Username *</label>
+                                    <input type="text" id="userUsername" name="username" placeholder="Unique username" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="userPassword">Password *</label>
+                                    <input type="password" id="userPassword" name="password" placeholder="Min 8 characters" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="userRole">Role *</label>
+                                    <select id="userRole" name="role" required>
+                                        <option value="">Select role</option>
+                                        <option value="Administrator">Administrator</option>
+                                        <option value="System Operator">System Operator</option>
+                                        <option value="Viewer">Viewer</option>
+                                        <option value="Emergency Responder">Emergency Responder</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="userDepartment">Department *</label>
+                                    <input type="text" id="userDepartment" name="department" placeholder="Department" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="userPhone">Phone Number</label>
+                                <input type="tel" id="userPhone" name="phone" placeholder="+1 (555) 000-0000">
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="userNotes">Notes</label>
+                                <textarea id="userNotes" name="notes" placeholder="Additional notes about the user" rows="3"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="addUserCancel">Cancel</button>
+                        <button class="btn-primary" id="addUserSubmit">Add User</button>
+                    </div>
+                </div>
+            </div>
+
+            <section class="chart-section">
+                <h2 class="section-title">User Distribution by Role</h2>
+                <div class="chart-container">
+                    <canvas id="roleChart" height="80"></canvas>
+                </div>
+            </section>
+
+            <section class="activity-section">
+                <h2 class="section-title">Recent Activity</h2>
+                <div class="activity-list" id="activityList">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/pages/users.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js"></script>
+
+</body>
+</html>

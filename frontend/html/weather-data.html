@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Data - Flood Management System</title>
+    
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/weather.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Weather Data</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchLocation" placeholder="Search location...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item active" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <main class="main-content">
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-secondary" id="refreshBtn">🔄 Refresh</button>
+                    <button class="btn-secondary" id="exportBtn">💾 Export</button>
+                </div>
+            </section>
+
+            <section class="weather-grid" id="weatherGrid">
+                <!-- Populated by JavaScript -->
+            </section>
+
+            <section class="stats-section">
+                <h2 class="section-title">Weather Overview</h2>
+                <div class="overview-grid">
+                    <div class="overview-card">
+                        <div class="overview-icon">🌡️</div>
+                        <div class="overview-content">
+                            <div class="overview-label">Average Temperature</div>
+                            <div class="overview-value" id="avgTemp">0°C</div>
+                        </div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="overview-icon">💧</div>
+                        <div class="overview-content">
+                            <div class="overview-label">Total Rainfall</div>
+                            <div class="overview-value" id="totalRainfall">0 mm</div>
+                        </div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="overview-icon">💨</div>
+                        <div class="overview-content">
+                            <div class="overview-label">Max Wind Speed</div>
+                            <div class="overview-value" id="maxWind">0 km/h</div>
+                        </div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="overview-icon">💧</div>
+                        <div class="overview-content">
+                            <div class="overview-label">Avg Humidity</div>
+                            <div class="overview-value" id="avgHumidity">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="chart-section">
+                <h2 class="section-title">Rainfall Forecast (7 Days)</h2>
+                <div class="chart-container">
+                    <canvas id="rainfallChart" height="100"></canvas>
+                </div>
+            </section>
+
+            <section class="chart-section">
+                <h2 class="section-title">Temperature Trend (7 Days)</h2>
+                <div class="chart-container">
+                    <canvas id="tempChart" height="100"></canvas>
+                </div>
+            </section>
+
+            <section class="forecast-section">
+                <h2 class="section-title">7-Day Forecast</h2>
+                <div class="forecast-grid" id="forecastGrid">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </section>
+
+            <section class="table-section">
+                <h2 class="section-title">Weather Stations</h2>
+                <div class="table-container">
+                    <table class="weather-table">
+                        <thead>
+                            <tr>
+                                <th>Location</th>
+                                <th>Temperature</th>
+                                <th>Humidity</th>
+                                <th>Rainfall</th>
+                                <th>Wind Speed</th>
+                                <th>Pressure</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weatherTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/pages/weather.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'weather-data';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>

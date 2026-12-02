@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rescue Teams - Flood Management System</title>
+    
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/rescue.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Rescue Teams</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchTeams" placeholder="Search teams...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item active" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <main class="main-content">
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="addTeamBtn">➕ Add Team</button>
+                    <button class="btn-secondary" id="filterBtn">📊 Filter</button>
+                </div>
+                <div class="controls-right">
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Standby">Standby</option>
+                        <option value="Deployed">Deployed</option>
+                    </select>
+                    <select id="filterType" class="filter-select">
+                        <option value="">All Types</option>
+                        <option value="Water Rescue">Water Rescue</option>
+                        <option value="Medical">Medical</option>
+                        <option value="Search & Rescue">Search & Rescue</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="stats-section">
+                <div class="stat-card active">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Active Teams</div>
+                        <div class="stat-value" id="activeTeams">0</div>
+                    </div>
+                </div>
+                <div class="stat-card deployed">
+                    <div class="stat-icon">🚁</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Deployed</div>
+                        <div class="stat-value" id="deployedCount">0</div>
+                    </div>
+                </div>
+                <div class="stat-card personnel">
+                    <div class="stat-icon">🎖️</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Total Personnel</div>
+                        <div class="stat-value" id="totalPersonnel">0</div>
+                    </div>
+                </div>
+                <div class="stat-card equipment">
+                    <div class="stat-icon">⚙️</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Equipment Units</div>
+                        <div class="stat-value" id="equipmentCount">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="teams-section">
+                <h2 class="section-title">Rescue Teams</h2>
+                <div class="teams-grid" id="teamsGrid">
+                    <!-- Populated by JavaScript -->
+                </div>
+                <div id="noTeamsMessage" class="no-data" style="display: none;">
+                    No rescue teams found
+                </div>
+            </section>
+
+            <div id="teamModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="modalTitle">Team Details</h2>
+                        <button class="modal-close" id="modalClose">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="modalCancel">Close</button>
+                        <button class="btn-primary" id="modalAction">Deploy Team</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="addTeamModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="addTeamTitle">Add Rescue Team</h2>
+                        <button class="modal-close" id="addTeamClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="teamForm">
+                            <div class="form-group">
+                                <label for="teamName">Team Name *</label>
+                                <input type="text" id="teamName" name="name" placeholder="Team name" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="teamType">Team Type *</label>
+                                    <select id="teamType" name="type" required>
+                                        <option value="">Select type</option>
+                                        <option value="Water Rescue">Water Rescue</option>
+                                        <option value="Medical">Medical</option>
+                                        <option value="Search & Rescue">Search & Rescue</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="teamLeader">Team Leader *</label>
+                                    <input type="text" id="teamLeader" name="leader" placeholder="Leader name" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="teamPersonnel">Personnel Count *</label>
+                                    <input type="number" id="teamPersonnel" name="personnel" min="1" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="teamContact">Contact Number *</label>
+                                    <input type="tel" id="teamContact" name="contact" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="teamLocation">Base Location *</label>
+                                    <input type="text" id="teamLocation" name="location" placeholder="Base location" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="teamStatus">Status *</label>
+                                    <select id="teamStatus" name="status" required>
+                                        <option value="Active">Active</option>
+                                        <option value="Standby">Standby</option>
+                                        <option value="Deployed">Deployed</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="teamEquipment">Equipment</label>
+                                <textarea id="teamEquipment" name="equipment" placeholder="Boats, helicopters, drones, medical kits, etc." rows="3"></textarea>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="teamSpecialties">Specialties</label>
+                                <textarea id="teamSpecialties" name="specialties" placeholder="Water rescue, medical response, etc." rows="2"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="addTeamCancel">Cancel</button>
+                        <button class="btn-primary" id="addTeamSubmit">Add Team</button>
+                    </div>
+                </div>
+            </div>
+
+            <section class="chart-section">
+                <h2 class="section-title">Team Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="distributionChart" height="80"></canvas>
+                </div>
+            </section>
+
+            <section class="table-section">
+                <h2 class="section-title">Teams List</h2>
+                <div class="table-container">
+                    <table class="teams-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Leader</th>
+                                <th>Personnel</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Contact</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teamsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/pages/rescue.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'rescue-teams';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>

@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Management System - Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: visible;
+            position: relative;
+        }
+
+        .form-header {
+            background: #00d4ff;
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .form-header h1 {
+            margin: 10px 0;
+            font-size: 28px;
+        }
+
+        .form-body {
+            padding: 40px 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* ERROR STATES */
+        .form-group input.error {
+            border-color: #ff6b6b;
+            background-color: #fff5f5;
+        }
+
+        .form-group input.success {
+            border-color: #4caf50;
+            background-color: #f5fff5;
+        }
+
+        /* HELP BUTTON */
+        .help-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 50px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 100;
+        }
+
+        .help-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            background: #f8f9fa;
+        }
+
+        .help-button .icon {
+            font-size: 18px;
+        }
+
+        /* HELP MODAL */
+        .help-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .help-modal.active {
+            display: flex;
+        }
+
+        .help-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .help-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px 15px 0 0;
+            position: relative;
+        }
+
+        .help-header h2 {
+            margin: 0;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .help-header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .help-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 28px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .help-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .help-tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            background: #f8f9fa;
+        }
+
+        .help-tab {
+            flex: 1;
+            padding: 15px 20px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .help-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .help-tab:hover {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .help-body {
+            padding: 30px;
+        }
+
+        .help-section {
+            display: none;
+        }
+
+        .help-section.active {
+            display: block;
+        }
+
+        .help-section h3 {
+            color: #333;
+            font-size: 22px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .help-section h4 {
+            color: #555;
+            font-size: 18px;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+
+        .help-section p, .help-section li {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .help-section ul {
+            margin-left: 20px;
+            margin-bottom: 20px;
+        }
+
+        .help-section li {
+            margin-bottom: 8px;
+        }
+
+        .faq-item {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+
+        .faq-item h5 {
+            color: #667eea;
+            margin: 0 0 10px 0;
+            font-size: 16px;
+        }
+
+        .faq-item p {
+            margin: 0;
+            color: #666;
+        }
+
+        .contact-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .contact-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .contact-card h4 {
+            color: #667eea;
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .contact-card h4 .icon {
+            font-size: 24px;
+        }
+
+        .contact-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .contact-item:last-child {
+            border-bottom: none;
+        }
+
+        .contact-item .label {
+            font-weight: 600;
+            color: #555;
+            min-width: 120px;
+        }
+
+        .contact-item .value {
+            color: #666;
+            text-align: right;
+        }
+
+        .contact-item a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .contact-item a:hover {
+            text-decoration: underline;
+        }
+
+        .emergency-box {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .emergency-box h4 {
+            color: white;
+            margin: 0 0 10px 0;
+            font-size: 18px;
+        }
+
+        .emergency-box p {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+
+        .emergency-box .phone {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .quick-link {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .quick-link:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .quick-link .icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .quick-link h5 {
+            margin: 0 0 5px 0;
+            font-size: 16px;
+        }
+
+        .quick-link p {
+            margin: 0;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* ERROR MESSAGE */
+        .error-message {
+            color: #ff6b6b;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .form-group input.error ~ .error-message {
+            display: block;
+        }
+
+        /* SUCCESS MESSAGE */
+        .success-message {
+            color: #4caf50;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .form-group input.success ~ .success-message {
+            display: block;
+        }
+
+        /* HINT MESSAGE */
+        .hint-message {
+            color: #00d4ff;
+            font-size: 11px;
+            margin-top: 5px;
+            display: none;
+            font-weight: 400;
+            font-style: italic;
+        }
+
+        .form-group input:focus ~ .hint-message {
+            display: block;
+        }
+
+        /* BUTTONS */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        /* TABS */
+        .tab-buttons {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #999;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* VALIDATION SUMMARY */
+        .validation-summary {
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .validation-summary.show {
+            display: block;
+        }
+
+        .validation-summary.error {
+            background: #fff5f5;
+            border-color: #ffcccb;
+        }
+
+        .validation-summary.success {
+            background: #f5fff5;
+            border-color: #c8e6c9;
+        }
+
+        .validation-summary h4 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .validation-summary.error h4 {
+            color: #ff6b6b;
+        }
+
+        .validation-summary.success h4 {
+            color: #4caf50;
+        }
+
+        .validation-summary ul {
+            list-style: none;
+            font-size: 13px;
+        }
+
+        .validation-summary li {
+            margin-bottom: 5px;
+        }
+
+        .validation-summary.error li {
+            color: #d32f2f;
+        }
+
+        .validation-summary.success li {
+            color: #388e3c;
+        }
+
+        .validation-summary li:before {
+            content: "✓ ";
+            margin-right: 5px;
+            font-weight: bold;
+        }
+
+        .validation-summary.error li:before {
+            content: "✗ ";
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="form-header">
+        <h1>🌊 Flood Management System</h1>
+        <p>Emergency Response Coordination Platform</p>
+    </div>
+
+    <div class="form-body">
+        <!-- TAB BUTTONS -->
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="login">Login</button>
+            <button class="tab-btn" data-tab="register">Register</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="login" class="tab-content active">
+            <h3 style="margin-bottom: 20px; color: #333;">Sign In</h3>
+
+            <div class="validation-summary" id="loginSummary"></div>
+
+            <form id="loginForm">
+                <!-- USERNAME FIELD -->
+                <div class="form-group">
+                    <label for="loginUsername">Username</label>
+                    <input
+                        type="text"
+                        id="loginUsername"
+                        name="username"
+                        placeholder="e.g., john-doe"
+                        maxlength="20"
+                        autocomplete="username"
+                    >
+                    <small class="hint-message">💡 Letters, hyphens, and underscores only (3-20 chars)</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- PASSWORD FIELD -->
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        name="password"
+                        placeholder="At least 6 characters"
+                        autocomplete="current-password"
+                    >
+                    <small class="hint-message">💡 Minimum 6 characters</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="button-group">
+                    <button type="submit" class="btn-primary" id="loginBtn">
+                        Sign In
+                    </button>
+                    <button type="reset" class="btn-secondary">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- REGISTRATION FORM -->
+        <div id="register" class="tab-content">
+            <h3 style="margin-bottom: 20px; color: #333;">Create Account</h3>
+
+            <div class="validation-summary" id="registerSummary"></div>
+
+            <form id="registerForm">
+                <!-- FULL NAME FIELD -->
+                <div class="form-group">
+                    <label for="fullName">Full Name</label>
+                    <input
+                        type="text"
+                        id="fullName"
+                        name="fullName"
+                        placeholder="e.g., John Smith"
+                        maxlength="50"
+                        autocomplete="name"
+                    >
+                    <small class="hint-message">💡 Letters, spaces, and hyphens only (2-50 chars)</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- USERNAME FIELD -->
+                <div class="form-group">
+                    <label for="registerUsername">Username</label>
+                    <input
+                        type="text"
+                        id="registerUsername"
+                        name="username"
+                        placeholder="e.g., john_smith"
+                        maxlength="20"
+                        autocomplete="username"
+                    >
+                    <small class="hint-message">💡 Letters, hyphens, underscores (3-20 chars)</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- EMAIL FIELD -->
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="your.email@example.com"
+                        autocomplete="email"
+                    >
+                    <small class="hint-message">💡 Valid email format required</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- PASSWORD FIELD -->
+                <div class="form-group">
+                    <label for="registerPassword">Password</label>
+                    <input
+                        type="password"
+                        id="registerPassword"
+                        name="password"
+                        placeholder="Minimum 6 characters"
+                        autocomplete="new-password"
+                    >
+                    <small class="hint-message">💡 Minimum 6 characters</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- CONFIRM PASSWORD FIELD -->
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        placeholder="Re-enter your password"
+                        autocomplete="new-password"
+                    >
+                    <small class="hint-message">💡 Must match password above</small>
+                    <small class="error-message"></small>
+                    <small class="success-message"></small>
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="button-group">
+                    <button type="submit" class="btn-primary" id="registerBtn">
+                        Create Account
+                    </button>
+                    <button type="reset" class="btn-secondary">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- HELP BUTTON -->
+<button class="help-button" id="helpButton">
+    <span class="icon">❓</span>
+    <span>Help & Support</span>
+</button>
+
+<!-- HELP MODAL -->
+<div class="help-modal" id="helpModal">
+    <div class="help-content">
+        <div class="help-header">
+            <h2>📚 Help Center</h2>
+            <p>Welcome to the Flood Management System Help Center</p>
+            <button class="help-close" id="helpClose">&times;</button>
+        </div>
+
+        <div class="help-tabs">
+            <button class="help-tab active" data-help-tab="overview">📖 Overview</button>
+            <button class="help-tab" data-help-tab="contacts">📞 Contacts</button>
+            <button class="help-tab" data-help-tab="faq">❓ FAQ</button>
+            <button class="help-tab" data-help-tab="quickstart">🚀 Quick Start</button>
+        </div>
+
+        <div class="help-body">
+            <!-- OVERVIEW SECTION -->
+            <div class="help-section active" id="overview">
+                <h3>System Overview</h3>
+                <p>The Flood Management System is a comprehensive emergency response coordination platform designed to help manage flood-related incidents, coordinate rescue operations, and keep communities safe.</p>
+                
+                <h4>🎯 Key Features</h4>
+                <ul>
+                    <li><strong>Real-time Monitoring:</strong> Track water levels and flood risks across multiple locations</li>
+                    <li><strong>Incident Management:</strong> Report, track, and resolve flood-related incidents</li>
+                    <li><strong>Alert System:</strong> Send and receive critical flood warnings and notifications</li>
+                    <li><strong>Evacuation Centers:</strong> Manage evacuation center locations and capacity</li>
+                    <li><strong>Rescue Teams:</strong> Coordinate rescue team deployments and resources</li>
+                    <li><strong>Weather Data:</strong> Access real-time weather forecasts and historical data</li>
+                    <li><strong>Risk Zone Maps:</strong> Interactive maps showing flood-prone areas</li>
+                    <li><strong>Community Feedback:</strong> Gather reports and feedback from affected communities</li>
+                </ul>
+
+                <h4>👥 User Roles</h4>
+                <ul>
+                    <li><strong>Administrator:</strong> Full system access, user management, and configuration</li>
+                    <li><strong>Emergency Manager:</strong> Coordinate responses and manage resources</li>
+                    <li><strong>Field Operator:</strong> Report incidents and update status from the field</li>
+                    <li><strong>Analyst:</strong> Monitor data, generate reports, and identify trends</li>
+                </ul>
+
+                <h4>💡 Getting Started Tips</h4>
+                <ul>
+                    <li>Use the dashboard for a comprehensive overview of current situations</li>
+                    <li>Check alerts regularly for critical notifications</li>
+                    <li>Update incident reports with accurate and timely information</li>
+                    <li>Use the risk zone maps to identify areas requiring attention</li>
+                </ul>
+            </div>
+
+            <!-- CONTACTS SECTION -->
+            <div class="help-section" id="contacts">
+                <h3>Emergency Contacts & Support</h3>
+                
+                <div class="emergency-box">
+                    <h4>🚨 Emergency Hotline</h4>
+                    <p>For immediate life-threatening emergencies:</p>
+                    <p class="phone">📞 911</p>
+                </div>
+
+                <div class="contact-card">
+                    <h4><span class="icon">🌊</span> Flood Management Office</h4>
+                    <div class="contact-item">
+                        <span class="label">Main Office:</span>
+                        <span class="value"><a href="tel:0702333823">0702333823</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Emergency Line:</span>
+                        <span class="value"><a href="tel:0754844682">0754844682</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Email:</span>
+                        <span class="value"><a href="mailto:flood@admin.com">flood@admin.com</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Hours:</span>
+                        <span class="value">24/7 During Emergencies</span>
+                    </div>
+                </div>
+
+                <div class="contact-card">
+                    <h4><span class="icon">🚒</span> Rescue Operations</h4>
+                    <div class="contact-item">
+                        <span class="label">Dispatch:</span>
+                        <span class="value"><a href="tel:0711760716">0711760716</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Coordination:</span>
+                        <span class="value"><a href="tel:0741226289">0741226289</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Email:</span>
+                        <span class="value"><a href="mailto:rescue@ops.com">rescue@ops.com</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Radio Channel:</span>
+                        <span class="value">Channel 7 - Emergency Frequency</span>
+                    </div>
+                </div>
+
+                <div class="contact-card">
+                    <h4><span class="icon">🏥</span> Medical Services</h4>
+                    <div class="contact-item">
+                        <span class="label">Ambulance:</span>
+                        <span class="value"><a href="tel:0743226289">0743226289</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Hospitals:</span>
+                        <span class="value"><a href="tel:0758212876">0758212876</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Medical Supply:</span>
+                        <span class="value"><a href="tel:0745050072">0745050072</a></span>
+                    </div>
+                </div>
+
+                <div class="contact-card">
+                    <h4><span class="icon">🏛️</span> Government & Support Services</h4>
+                    <div class="contact-item">
+                        <span class="label">Local Government:</span>
+                        <span class="value"><a href="tel:0741226289">0741226289</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Disaster Relief:</span>
+                        <span class="value"><a href="tel:0731118927">0731118927</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Shelter Coordination:</span>
+                        <span class="value"><a href="tel:0704685104">0704685104</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Public Information:</span>
+                        <span class="value"><a href="tel:0759724123">0759724123</a></span>
+                    </div>
+                </div>
+
+                <div class="contact-card">
+                    <h4><span class="icon">🔧</span> Technical Support</h4>
+                    <div class="contact-item">
+                        <span class="label">IT Helpdesk:</span>
+                        <span class="value"><a href="tel:0798917269">0798917269</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Email:</span>
+                        <span class="value"><a href="mailto:support@floodsystem.com">support@floodsystem.com</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">System Admin:</span>
+                        <span class="value"><a href="mailto:admin@floodsystem.com">admin@floodsystem.com</a></span>
+                    </div>
+                    <div class="contact-item">
+                        <span class="label">Hours:</span>
+                        <span class="value">Mon-Fri 8:00 AM - 6:00 PM</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ SECTION -->
+            <div class="help-section" id="faq">
+                <h3>Frequently Asked Questions</h3>
+                
+                <div class="faq-item">
+                    <h5>How do I report a new flood incident?</h5>
+                    <p>Navigate to the "Incident Reports" page from the sidebar, click "New Incident", fill in the required details including location, severity, and description, then submit. The system will automatically notify relevant teams.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>How can I view real-time water level data?</h5>
+                    <p>Go to "Flood Monitoring" in the sidebar. You'll see live sensor data, historical trends, and alerts for water levels at all monitoring stations. Data updates every 30 seconds.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>What do the different alert colors mean?</h5>
+                    <p><strong>Red:</strong> Critical - Immediate action required. <strong>Orange:</strong> Warning - Conditions deteriorating. <strong>Yellow:</strong> Advisory - Monitor closely. <strong>Green:</strong> Normal - All clear.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>How do I coordinate with rescue teams?</h5>
+                    <p>Use the "Rescue Teams" section to view available teams, their status, and locations. Assign missions through the team management interface and track progress in real-time.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>Can I export reports and data?</h5>
+                    <p>Yes! Most data tables and dashboards include export buttons for PDF and CSV formats. Look for the export icon in the top-right corner of data panels.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>How do I reset my password?</h5>
+                    <p>Contact your system administrator or technical support. For security reasons, password resets must be handled by authorized personnel.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>What should I do if the system is not responding?</h5>
+                    <p>First, check your internet connection. If the issue persists, contact technical support immediately. During emergencies, backup communication channels (radio, phone) should be used.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h5>How do I update evacuation center information?</h5>
+                    <p>Navigate to "Evacuation Centers" in the sidebar. Select the center you want to update, modify the details (capacity, status, resources), and save changes.</p>
+                </div>
+            </div>
+
+            <!-- QUICK START SECTION -->
+            <div class="help-section" id="quickstart">
+                <h3>Quick Start Guide</h3>
+                <p>Follow these steps to get up and running with the Flood Management System:</p>
+
+                <h4>Step 1: Login</h4>
+                <p>Enter your username and password provided by your administrator. If you don't have an account, click "Register" to create one (requires approval).</p>
+
+                <h4>Step 2: Check Your Dashboard</h4>
+                <p>After logging in, you'll see the main dashboard with:</p>
+                <ul>
+                    <li>Current flood risk levels across monitored areas</li>
+                    <li>Active incidents requiring attention</li>
+                    <li>Recent alerts and notifications</li>
+                    <li>Key performance metrics and statistics</li>
+                </ul>
+
+                <h4>Step 3: Review Active Alerts</h4>
+                <p>Click on "Alerts & Notifications" to see all active warnings. Prioritize based on severity levels (Critical, Warning, Advisory).</p>
+
+                <h4>Step 4: Monitor Water Levels</h4>
+                <p>Visit "Flood Monitoring" to view real-time sensor data. Pay special attention to stations showing elevated or critical levels.</p>
+
+                <h4>Step 5: Report Incidents</h4>
+                <p>If you observe flooding or receive reports, immediately log them through "Incident Reports" with accurate location and severity information.</p>
+
+                <h4>Step 6: Coordinate Response</h4>
+                <p>Use the "Rescue Teams" and "Evacuation Centers" sections to coordinate emergency response efforts and resource allocation.</p>
+
+                <h4>Step 7: Stay Informed</h4>
+                <p>Regularly check "Weather Data" for forecasts and "Risk Zones Map" for visual representation of threatened areas.</p>
+
+                <div class="quick-links">
+                    <div class="quick-link">
+                        <div class="icon">📊</div>
+                        <h5>Dashboard</h5>
+                        <p>Main overview</p>
+                    </div>
+                    <div class="quick-link">
+                        <div class="icon">🌊</div>
+                        <h5>Flood Monitoring</h5>
+                        <p>Water levels</p>
+                    </div>
+                    <div class="quick-link">
+                        <div class="icon">🚨</div>
+                        <h5>Incidents</h5>
+                        <p>Report & track</p>
+                    </div>
+                    <div class="quick-link">
+                        <div class="icon">📢</div>
+                        <h5>Alerts</h5>
+                        <p>Notifications</p>
+                    </div>
+                    <div class="quick-link">
+                        <div class="icon">🏕️</div>
+                        <h5>Evacuation</h5>
+                        <p>Centers</p>
+                    </div>
+                    <div class="quick-link">
+                        <div class="icon">🚒</div>
+                        <h5>Rescue Teams</h5>
+                        <p>Coordination</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JAVASCRIPT VALIDATION -->
+<script src="/js/validation.js"></script>
+
+<!-- HELP PLATFORM JAVASCRIPT -->
+<script>
+    // Help Modal
+    const helpButton = document.getElementById('helpButton');
+    const helpModal = document.getElementById('helpModal');
+    const helpClose = document.getElementById('helpClose');
+    const helpTabs = document.querySelectorAll('.help-tab');
+    const helpSections = document.querySelectorAll('.help-section');
+
+    // Open help modal
+    helpButton.addEventListener('click', () => {
+        helpModal.classList.add('active');
+    });
+
+    // Close help modal
+    helpClose.addEventListener('click', () => {
+        helpModal.classList.remove('active');
+    });
+
+    // Close on outside click
+    helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) {
+            helpModal.classList.remove('active');
+        }
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && helpModal.classList.contains('active')) {
+            helpModal.classList.remove('active');
+        }
+    });
+
+    // Tab switching
+    helpTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            // Remove active class from all tabs
+            helpTabs.forEach(t => t.classList.remove('active'));
+            // Add active class to clicked tab
+            tab.classList.add('active');
+            
+            // Hide all sections
+            helpSections.forEach(section => section.classList.remove('active'));
+            // Show corresponding section
+            const targetSection = tab.getAttribute('data-help-tab');
+            document.getElementById(targetSection).classList.add('active');
+        });
+    });
+</script>
+
+</body>
+</html>

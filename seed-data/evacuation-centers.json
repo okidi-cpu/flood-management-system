@@ -1,0 +1,29 @@
+[
+  {
+    "name": "EC-01: Zone-A Center",
+    "zone": "Zone-A",
+    "max_capacity": 500,
+    "current_occupancy": 200,
+    "status": "Active",
+    "contact_person": "Contact Person 1",
+    "phone": "0700000001"
+  },
+  {
+    "name": "EC-02: Zone-B Center",
+    "zone": "Zone-B",
+    "max_capacity": 400,
+    "current_occupancy": 150,
+    "status": "Active",
+    "contact_person": "Contact Person 2",
+    "phone": "0700000002"
+  },
+  {
+    "name": "EC-03: Zone-C Center",
+    "zone": "Zone-C",
+    "max_capacity": 600,
+    "current_occupancy": 100,
+    "status": "Active",
+    "contact_person": "Contact Person 3",
+    "phone": "0700000003"
+  }
+]

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sensor Management - Flood Management System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0e27; color: #e0e0e0; line-height: 1.6; }
+        .main-container { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: linear-gradient(180deg, #1a1f3a 0%, #0f1226 100%); color: #e0e0e0; padding: 24px; overflow-y: auto; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar-header { margin-bottom: 30px; }
+        .sidebar-title { font-size: 18px; font-weight: 700; color: #00d4ff; }
+        .sidebar-nav { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #9ca3b8; cursor: pointer; text-decoration: none; transition: all 0.3s; }
+        .nav-item:hover { background: rgba(0, 212, 255, 0.1); color: #00d4ff; }
+        .nav-item.active { background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border-left: 3px solid #00d4ff; }
+        .sidebar-logout { margin-top: 40px; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #ff6b6b; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 600; }
+        .sidebar-logout:hover { background: rgba(255, 107, 107, 0.1); }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { background: linear-gradient(90deg, #1a1f3a 0%, #16213e 100%); border-bottom: 1px solid rgba(0, 212, 255, 0.1); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 24px; }
+        .page-title { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header-right { display: flex; align-items: center; gap: 16px; }
+        .content-area { flex: 1; overflow-y: auto; padding: 32px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 32px; }
+        .stat-card { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; }
+        .stat-label { font-size: 12px; color: #9ca3b8; margin-bottom: 8px; text-transform: uppercase; }
+        .stat-value { font-size: 28px; font-weight: 700; color: #00d4ff; }
+        .stat-value.active { color: #4caf50; }
+        .stat-value.warning { color: #ffc107; }
+        .stat-value.danger { color: #ff6b6b; }
+        .section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        .section-title { font-size: 18px; font-weight: 600; color: #00d4ff; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3); }
+        .btn-secondary { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); color: #00d4ff; }
+        .btn-secondary:hover { background: rgba(0, 212, 255, 0.2); }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-danger { background: #ff6b6b; color: white; }
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-select { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; padding: 10px 16px; color: #e0e0e0; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: rgba(0, 212, 255, 0.1); padding: 12px; text-align: left; font-weight: 600; color: #00d4ff; border-bottom: 2px solid rgba(0, 212, 255, 0.2); }
+        td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        tr:hover { background: rgba(0, 212, 255, 0.05); }
+        .status-badge { padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .status-active { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        .status-inactive { background: rgba(158, 158, 158, 0.2); color: #9e9e9e; }
+        .status-maintenance { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+        .status-offline { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .type-badge { padding: 4px 12px; border-radius: 12px; font-size: 11px; background: rgba(0, 212, 255, 0.1); color: #00d4ff; display: inline-block; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 12px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-title { font-size: 20px; font-weight: 700; color: #00d4ff; }
+        .modal-close { background: none; border: none; color: #9ca3b8; font-size: 24px; cursor: pointer; }
+        .modal-close:hover { color: #ff6b6b; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; color: #9ca3b8; font-size: 13px; }
+        .form-input, .form-select { width: 100%; padding: 10px 16px; background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; color: #e0e0e0; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: #00d4ff; }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 16px 24px; border-radius: 8px; color: white; animation: slideIn 0.3s ease-out; }
+        .toast-success { background: #4caf50; }
+        .toast-error { background: #ff6b6b; }
+        .toast-info { background: #00d4ff; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .loading { text-align: center; padding: 40px; color: #9ca3b8; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #9ca3b8; }
+        .empty-state-icon { font-size: 64px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">🌊 Flood Management</div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/dashboard.html" class="nav-item">📊 Dashboard</a>
+                <a href="/flood-monitoring.html" class="nav-item">📈 Flood Monitoring</a>
+                <a href="/weather-data.html" class="nav-item">🌤️ Weather Data</a>
+                <a href="/alerts-notifications.html" class="nav-item">🔔 Alerts</a>
+                <a href="/incident-reports.html" class="nav-item">🚨 Incidents</a>
+                <a href="/sensor-management.html" class="nav-item active">📡 Sensors</a>
+                <a href="/evacuation-centers.html" class="nav-item">🏢 Evacuation Centers</a>
+                <a href="/rescue-teams.html" class="nav-item">👥 Rescue Teams</a>
+                <a href="/risk-zones-map.html" class="nav-item">🗺️ Risk Zones</a>
+                <a href="/system-users.html" class="nav-item">👤 Users</a>
+                <a href="/settings.html" class="nav-item">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" onclick="logout()">🚪 Logout</button>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="page-title">📡 Sensor Management</h1>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-primary" onclick="openAddSensorModal()">+ Add Sensor</button>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <!-- Statistics -->
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Sensors</div>
+                        <div class="stat-value" id="totalSensors">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Active Sensors</div>
+                        <div class="stat-value active" id="activeSensors">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Offline/Maintenance</div>
+                        <div class="stat-value warning" id="offlineSensors">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Readings (24h)</div>
+                        <div class="stat-value" id="recentReadings">-</div>
+                    </div>
+                </div>
+
+                <!-- Sensor List -->
+                <div class="section">
+                    <div class="section-header">
+                        <h2 class="section-title">Sensor Inventory</h2>
+                    </div>
+
+                    <div class="filter-bar">
+                        <select class="filter-select" id="statusFilter" onchange="filterSensors()">
+                            <option value="">All Statuses</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="offline">Offline</option>
+                        </select>
+                        <select class="filter-select" id="typeFilter" onchange="filterSensors()">
+                            <option value="">All Types</option>
+                            <option value="ultrasonic">Ultrasonic</option>
+                            <option value="pressure">Pressure</option>
+                            <option value="rain_gauge">Rain Gauge</option>
+                            <option value="flow_meter">Flow Meter</option>
+                            <option value="temperature">Temperature</option>
+                            <option value="humidity">Humidity</option>
+                            <option value="combined">Combined</option>
+                        </select>
+                        <select class="filter-select" id="zoneFilter" onchange="filterSensors()">
+                            <option value="">All Zones</option>
+                            <option value="Mathare">Mathare</option>
+                            <option value="Dandora">Dandora</option>
+                            <option value="Mukuru">Mukuru</option>
+                            <option value="Kasarani">Kasarani</option>
+                            <option value="Westlands">Westlands</option>
+                            <option value="Lavington">Lavington</option>
+                            <option value="Kayole">Kayole</option>
+                            <option value="Kariobangi">Kariobangi</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="refreshSensors()">🔄 Refresh</button>
+                    </div>
+
+                    <div id="sensorTableContainer">
+                        <div class="loading">Loading sensors...</div>
+                    </div>
+                </div>
+
+                <!-- Data Source Configuration -->
+                <div class="section">
+                    <div class="section-header">
+                        <h2 class="section-title">Data Source Configuration</h2>
+                    </div>
+                    <div id="configInfo"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Sensor Modal -->
+    <div class="modal" id="sensorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Add New Sensor</h3>
+                <button class="modal-close" onclick="closeSensorModal()">&times;</button>
+            </div>
+            <form id="sensorForm" onsubmit="saveSensor(event)">
+                <input type="hidden" id="sensorId">
+                <div class="form-group">
+                    <label class="form-label">Sensor Name *</label>
+                    <input type="text" class="form-input" id="sensorName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sensor Type *</label>
+                    <select class="form-select" id="sensorType" required>
+                        <option value="">Select type...</option>
+                        <option value="ultrasonic">Ultrasonic (Water Level)</option>
+                        <option value="pressure">Pressure (Water Level)</option>
+                        <option value="rain_gauge">Rain Gauge</option>
+                        <option value="flow_meter">Flow Meter</option>
+                        <option value="temperature">Temperature</option>
+                        <option value="humidity">Humidity</option>
+                        <option value="combined">Combined Sensor</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Zone</label>
+                    <select class="form-select" id="sensorZone">
+                        <option value="">Select zone...</option>
+                        <option value="Mathare">Mathare</option>
+                        <option value="Dandora">Dandora</option>
+                        <option value="Mukuru">Mukuru</option>
+                        <option value="Kasarani">Kasarani</option>
+                        <option value="Westlands">Westlands</option>
+                        <option value="Lavington">Lavington</option>
+                        <option value="Kayole">Kayole</option>
+                        <option value="Kariobangi">Kariobangi</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Communication Protocol</label>
+                    <select class="form-select" id="commProtocol">
+                        <option value="mqtt">MQTT</option>
+                        <option value="http">HTTP API</option>
+                        <option value="lora">LoRa</option>
+                        <option value="cellular">Cellular</option>
+                        <option value="wifi">WiFi</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Manufacturer</label>
+                    <input type="text" class="form-input" id="manufacturer">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Hardware Model</label>
+                    <input type="text" class="form-input" id="hardwareModel">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeSensorModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Sensor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        let allSensors = [];
+        let authToken = localStorage.getItem('authToken');
+
+        // Check authentication
+        if (!authToken) {
+            window.location.href = '/login.html';
+        }
+
+        // Load sensors on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSensors();
+            loadStatistics();
+            loadConfigInfo();
+        });
+
+        async function loadSensors() {
+            try {
+                const response = await fetch('/api/sensors', {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    allSensors = result.data;
+                    renderSensorTable(allSensors);
+                } else {
+                    showToast('Failed to load sensors', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading sensors:', error);
+                showToast('Error loading sensors', 'error');
+            }
+        }
+
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/sensors/statistics', {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const stats = result.data;
+                    const totalStats = stats.sensors.find(s => !s.sensor_type);
+
+                    document.getElementById('totalSensors').textContent = totalStats?.total_sensors || 0;
+                    document.getElementById('activeSensors').textContent = totalStats?.active_sensors || 0;
+                    document.getElementById('offlineSensors').textContent = 
+                        (totalStats?.offline_sensors || 0) + (totalStats?.maintenance_sensors || 0);
+                    document.getElementById('recentReadings').textContent = stats.recent_readings || 0;
+                }
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+
+        async function loadConfigInfo() {
+            const configInfo = document.getElementById('configInfo');
+            configInfo.innerHTML = `
+                <p><strong>Current Configuration:</strong></p>
+                <ul style="margin-top: 12px; line-height: 2;">
+                    <li><strong>Data Source Mode:</strong> ${window.ENV?.DATA_SOURCE || 'simulation'}</li>
+                    <li><strong>Weather API:</strong> ${window.ENV?.WEATHER_API_ENABLED === 'true' ? 'Enabled' : 'Disabled'}</li>
+                    <li><strong>Water Level API:</strong> ${window.ENV?.WATER_LEVEL_API_ENABLED === 'true' ? 'Enabled' : 'Disabled'}</li>
+                    <li><strong>Sensor Ingestion:</strong> ${window.ENV?.SENSOR_INGESTION_ENABLED === 'true' ? 'Enabled' : 'Disabled'}</li>
+                    <li><strong>MQTT:</strong> ${window.ENV?.MQTT_ENABLED === 'true' ? 'Enabled' : 'Disabled'}</li>
+                </ul>
+                <p style="margin-top: 16px; color: #9ca3b8;">
+                    To change configuration, edit the <code style="background: rgba(0,212,255,0.1); padding: 2px 8px; border-radius: 4px;">.env</code> file and restart the server.
+                </p>
+            `;
+        }
+
+        function renderSensorTable(sensors) {
+            const container = document.getElementById('sensorTableContainer');
+
+            if (sensors.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📡</div>
+                        <p>No sensors found</p>
+                        <button class="btn btn-primary" onclick="openAddSensorModal()" style="margin-top: 16px;">Add First Sensor</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sensor ID</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Zone</th>
+                            <th>Status</th>
+                            <th>Protocol</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sensors.map(sensor => `
+                            <tr>
+                                <td><code>${sensor.sensor_id}</code></td>
+                                <td>${sensor.sensor_name}</td>
+                                <td><span class="type-badge">${formatSensorType(sensor.sensor_type)}</span></td>
+                                <td>${sensor.zone || '-'}</td>
+                                <td><span class="status-badge status-${sensor.status}">${capitalize(sensor.status)}</span></td>
+                                <td>${sensor.communication_protocol?.toUpperCase() || 'MQTT'}</td>
+                                <td>
+                                    <button class="btn btn-secondary" onclick="editSensor(${sensor.id})" style="padding: 6px 12px; font-size: 12px;">Edit</button>
+                                    ${sensor.status === 'active' 
+                                        ? `<button class="btn btn-danger" onclick="deactivateSensor(${sensor.id})" style="padding: 6px 12px; font-size: 12px;">Deactivate</button>`
+                                        : `<button class="btn btn-success" onclick="activateSensor(${sensor.id})" style="padding: 6px 12px; font-size: 12px;">Activate</button>`
+                                    }
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function filterSensors() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const zoneFilter = document.getElementById('zoneFilter').value;
+
+            let filtered = allSensors;
+
+            if (statusFilter) {
+                filtered = filtered.filter(s => s.status === statusFilter);
+            }
+
+            if (typeFilter) {
+                filtered = filtered.filter(s => s.sensor_type === typeFilter);
+            }
+
+            if (zoneFilter) {
+                filtered = filtered.filter(s => s.zone === zoneFilter);
+            }
+
+            renderSensorTable(filtered);
+        }
+
+        function openAddSensorModal() {
+            document.getElementById('modalTitle').textContent = 'Add New Sensor';
+            document.getElementById('sensorForm').reset();
+            document.getElementById('sensorId').value = '';
+            document.getElementById('sensorModal').classList.add('active');
+        }
+
+        async function editSensor(id) {
+            try {
+                const response = await fetch(`/api/sensors/${id}`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const sensor = result.data;
+                    document.getElementById('modalTitle').textContent = 'Edit Sensor';
+                    document.getElementById('sensorId').value = sensor.id;
+                    document.getElementById('sensorName').value = sensor.sensor_name;
+                    document.getElementById('sensorType').value = sensor.sensor_type;
+                    document.getElementById('sensorZone').value = sensor.zone || '';
+                    document.getElementById('commProtocol').value = sensor.communication_protocol || 'mqtt';
+                    document.getElementById('manufacturer').value = sensor.manufacturer || '';
+                    document.getElementById('hardwareModel').value = sensor.hardware_model || '';
+                    document.getElementById('sensorModal').classList.add('active');
+                }
+            } catch (error) {
+                console.error('Error loading sensor:', error);
+                showToast('Error loading sensor', 'error');
+            }
+        }
+
+        async function saveSensor(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('sensorId').value;
+            const data = {
+                sensor_name: document.getElementById('sensorName').value,
+                sensor_type: document.getElementById('sensorType').value,
+                zone: document.getElementById('sensorZone').value,
+                communication_protocol: document.getElementById('commProtocol').value,
+                manufacturer: document.getElementById('manufacturer').value,
+                hardware_model: document.getElementById('hardwareModel').value
+            };
+
+            try {
+                const url = id ? `/api/sensors/${id}` : '/api/sensors';
+                const method = id ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast(`Sensor ${id ? 'updated' : 'created'} successfully`, 'success');
+                    closeSensorModal();
+                    loadSensors();
+                    loadStatistics();
+                } else {
+                    showToast(result.message || 'Failed to save sensor', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving sensor:', error);
+                showToast('Error saving sensor', 'error');
+            }
+        }
+
+        async function activateSensor(id) {
+            try {
+                const response = await fetch(`/api/sensors/${id}/activate`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('Sensor activated', 'success');
+                    loadSensors();
+                    loadStatistics();
+                } else {
+                    showToast('Failed to activate sensor', 'error');
+                }
+            } catch (error) {
+                console.error('Error activating sensor:', error);
+                showToast('Error activating sensor', 'error');
+            }
+        }
+
+        async function deactivateSensor(id) {
+            if (!confirm('Are you sure you want to deactivate this sensor?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/sensors/${id}/deactivate`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('Sensor deactivated', 'success');
+                    loadSensors();
+                    loadStatistics();
+                } else {
+                    showToast('Failed to deactivate sensor', 'error');
+                }
+            } catch (error) {
+                console.error('Error deactivating sensor:', error);
+                showToast('Error deactivating sensor', 'error');
+            }
+        }
+
+        function closeSensorModal() {
+            document.getElementById('sensorModal').classList.remove('active');
+        }
+
+        function refreshSensors() {
+            loadSensors();
+            loadStatistics();
+            showToast('Sensors refreshed', 'info');
+        }
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        function formatSensorType(type) {
+            return type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        function capitalize(str) {
+            return str?.charAt(0).toUpperCase() + str?.slice(1);
+        }
+    </script>
+</body>
+</html>

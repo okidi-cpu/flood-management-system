@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Zones Map - Flood Management System</title>
+    
+    <!-- Global Styles -->
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    
+    <!-- Leaflet Map Library -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    
+    <!-- Page-Specific Styles -->
+    <link rel="stylesheet" href="../css/pages/map.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Risk Zones Map</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchLocation" placeholder="Search location...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item active" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="zoomFitBtn">🎯 Fit Map</button>
+                    <button class="btn-secondary" id="toggleLegend">📋 Legend</button>
+                    <button class="btn-secondary" id="exportMapBtn">💾 Export Map</button>
+                </div>
+                <div class="controls-right">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="showIncidents" checked>
+                        <span>Show Incidents</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="showEvacuation" checked>
+                        <span>Show Evacuation</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="showRescue" checked>
+                        <span>Show Rescue</span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Map Container -->
+            <section class="map-section">
+                <div id="mapContainer" class="map-container">
+                    <!-- Map will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Legend Panel -->
+            <section class="legend-panel" id="legendPanel">
+                <h3 class="legend-title">Map Legend</h3>
+                
+                <div class="legend-section">
+                    <h4>Risk Zones</h4>
+                    <div class="legend-item">
+                        <div class="legend-color critical"></div>
+                        <span>Critical Risk (Level 7+)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color high"></div>
+                        <span>High Risk (Level 5-7)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color medium"></div>
+                        <span>Moderate Risk (Level 3-5)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color low"></div>
+                        <span>Low Risk (Level 0-3)</span>
+                    </div>
+                </div>
+
+                <div class="legend-section">
+                    <h4>Markers</h4>
+                    <div class="legend-item">
+                        <span class="legend-marker">⚠️</span>
+                        <span>Incident Location</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-marker">🛡️</span>
+                        <span>Evacuation Center</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-marker">👥</span>
+                        <span>Rescue Team</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-marker">🚨</span>
+                        <span>Alert Zone</span>
+                    </div>
+                </div>
+
+                <div class="legend-section">
+                    <h4>Statistics</h4>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Incidents:</span>
+                        <span class="stat-value" id="legendIncidents">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Critical Zones:</span>
+                        <span class="stat-value" id="legendCritical">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Evacuation Centers:</span>
+                        <span class="stat-value" id="legendEvacuation">0</span>
+                    </div>
+                </div>
+
+                <button class="legend-close" id="closeLegend">✕</button>
+            </section>
+
+            <!-- Location Details Panel -->
+            <section class="location-details" id="locationDetails">
+                <h3 id="locationTitle">Location Details</h3>
+                <div id="locationContent">
+                    <!-- Details populated by JavaScript -->
+                </div>
+                <button class="details-close" id="closeDetails">✕</button>
+            </section>
+
+            <!-- Info Section -->
+            <section class="info-section">
+                <h2 class="section-title">Map Information</h2>
+                <div class="info-grid">
+                    <div class="info-card">
+                        <div class="info-icon">🌊</div>
+                        <h3>Water Levels</h3>
+                        <p>Real-time water level monitoring at different zones. Colors indicate risk severity.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon">🎯</div>
+                        <h3>Interactive Map</h3>
+                        <p>Click on any zone or marker to view detailed information about that area.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon">📊</div>
+                        <h3>Filter Options</h3>
+                        <p>Toggle different layers to focus on specific information (Incidents, Evacuation, Rescue).</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon">📍</div>
+                        <h3>Location Search</h3>
+                        <p>Search for specific locations to navigate to different areas on the map.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Statistics Section -->
+            <section class="stats-section">
+                <h2 class="section-title">Zone Statistics</h2>
+                <div class="zone-stats">
+                    <div class="zone-stat-card critical">
+                        <div class="zone-count" id="criticalZones">0</div>
+                        <div class="zone-label">Critical Zones</div>
+                        <div class="zone-percentage" id="criticalPercent">0%</div>
+                    </div>
+                    <div class="zone-stat-card high">
+                        <div class="zone-count" id="highZones">0</div>
+                        <div class="zone-label">High Risk</div>
+                        <div class="zone-percentage" id="highPercent">0%</div>
+                    </div>
+                    <div class="zone-stat-card medium">
+                        <div class="zone-count" id="moderateZones">0</div>
+                        <div class="zone-label">Moderate Risk</div>
+                        <div class="zone-percentage" id="moderatePercent">0%</div>
+                    </div>
+                    <div class="zone-stat-card low">
+                        <div class="zone-count" id="lowZones">0</div>
+                        <div class="zone-label">Low Risk</div>
+                        <div class="zone-percentage" id="lowPercent">0%</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Leaflet Map Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <!-- Global Scripts -->
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <!-- Page-Specific Script -->
+    <script src="../js/pages/map.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'risk-zones-map';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>

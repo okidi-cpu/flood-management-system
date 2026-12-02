@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Monitoring - Flood Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0e27; color: #e0e0e0; line-height: 1.6; }
+        .main-container { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: linear-gradient(180deg, #1a1f3a 0%, #0f1226 100%); color: #e0e0e0; padding: 24px; overflow-y: auto; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar-header { margin-bottom: 30px; }
+        .sidebar-title { font-size: 18px; font-weight: 700; color: #00d4ff; }
+        .sidebar-nav { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #9ca3b8; cursor: pointer; text-decoration: none; transition: all 0.3s; }
+        .nav-item:hover { background: rgba(0, 212, 255, 0.1); color: #00d4ff; }
+        .nav-item.active { background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border-left: 3px solid #00d4ff; }
+        .sidebar-logout { margin-top: 40px; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #ff6b6b; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 600; }
+        .sidebar-logout:hover { background: rgba(255, 107, 107, 0.1); }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { background: linear-gradient(90deg, #1a1f3a 0%, #16213e 100%); border-bottom: 1px solid rgba(0, 212, 255, 0.1); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 24px; }
+        .page-title { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header-right { display: flex; align-items: center; gap: 16px; }
+        .search-bar { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; padding: 8px 16px; color: #e0e0e0; width: 250px; }
+        .btn-icon { background: rgba(0, 212, 255, 0.1); border: none; border-radius: 8px; padding: 8px; cursor: pointer; color: #00d4ff; font-size: 18px; position: relative; }
+        .notification-badge { position: absolute; top: -5px; right: -5px; background: #ff6b6b; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+        .profile-section { display: flex; align-items: center; gap: 12px; }
+        .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); }
+        .content-area { flex: 1; overflow-y: auto; padding: 32px; }
+        .controls-section { display: flex; justify-content: space-between; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+        .controls-left { display: flex; gap: 12px; flex-wrap: wrap; }
+        .filter-select { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; padding: 10px 16px; color: #e0e0e0; cursor: pointer; }
+        .btn-secondary { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 8px; padding: 10px 20px; color: #00d4ff; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .btn-secondary:hover { background: rgba(0, 212, 255, 0.2); }
+        .monitoring-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 32px; }
+        .monitoring-card { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; transition: all 0.3s; }
+        .monitoring-card:hover { border-color: rgba(0, 212, 255, 0.3); transform: translateY(-4px); }
+        .location-name { font-size: 14px; color: #9ca3b8; margin-bottom: 8px; }
+        .water-level { font-size: 32px; font-weight: 700; color: #00d4ff; margin-bottom: 8px; }
+        .status-indicator { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .status-critical { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .status-high { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+        .status-moderate { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
+        .status-low { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        .chart-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 32px; }
+        .section-title { font-size: 16px; font-weight: 600; color: #e0e0e0; margin-bottom: 16px; }
+        .chart-container { position: relative; height: 300px; }
+        .locations-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; overflow: hidden; }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 16px; text-align: left; font-size: 12px; border-bottom: 1px solid rgba(0, 212, 255, 0.05); }
+        th { background: rgba(0, 212, 255, 0.05); color: #00d4ff; font-weight: 600; }
+        td { color: #9ca3b8; }
+        tbody tr:hover { background: rgba(0, 212, 255, 0.05); }
+        .trend-up { color: #ff6b6b; }
+        .trend-down { color: #4caf50; }
+        .trend-stable { color: #9ca3b8; }
+        .live-indicator { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(76, 175, 80, 0.1); border-radius: 20px; font-size: 11px; color: #4caf50; margin-left: 12px; }
+        .live-dot { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 212, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.2); border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                <a href="flood-monitoring.html" class="nav-item active">📈 Flood Monitoring</a>
+                <a href="incident-reports.html" class="nav-item">📋 Incident Reports</a>
+                <a href="alerts-notifications.html" class="nav-item">🚨 Alerts</a>
+                <a href="evacuation-centers.html" class="nav-item">🛡️ Evacuation Centers</a>
+                <a href="rescue-teams.html" class="nav-item">👥 Rescue Teams</a>
+                <a href="weather-data.html" class="nav-item">🌧️ Weather Data</a>
+                <a href="risk-zones-map.html" class="nav-item">🗺️ Risk Map</a>
+                <a href="community-feedback.html" class="nav-item">💬 Feedback</a>
+                <a href="system-users.html" class="nav-item">👥 Users</a>
+                <a href="settings.html" class="nav-item">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn"><span>🚪</span> Logout</button>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="page-title">Flood Monitoring</h1>
+                    <span class="live-indicator"><span class="live-dot"></span> LIVE</span>
+                </div>
+                <div class="header-right">
+                    <input type="text" class="search-bar" id="searchMonitor" placeholder="Search location...">
+                    <button class="btn-icon" id="notificationBell">
+                        🔔
+                        <span class="notification-badge" id="notificationCount">0</span>
+                    </button>
+                    <div class="profile-section">
+                        <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#00d4ff,#0099ff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;" id="avatarDisplay">AU</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <section class="controls-section">
+                    <div class="controls-left">
+                        <select id="filterZone" class="filter-select" onchange="filterByZone()">
+                            <option value="">All Zones</option>
+                            <option value="Mathare">Mathare</option>
+                            <option value="Dandora">Dandora</option>
+                            <option value="Mukuru">Mukuru</option>
+                            <option value="Kasarani">Kasarani</option>
+                            <option value="Westlands">Westlands</option>
+                            <option value="Lavington">Lavington</option>
+                        </select>
+                        <button class="btn-secondary" id="refreshBtn" onclick="refreshData()">🔄 Refresh</button>
+                    </div>
+                </section>
+
+                <section class="monitoring-grid" id="monitoringGrid"></section>
+
+                <section class="chart-section">
+                    <h2 class="section-title">📈 Water Level Trends (Last 24 Hours)</h2>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </section>
+
+                <section class="locations-section">
+                    <h2 class="section-title" style="padding:16px 20px;border-bottom:1px solid rgba(0,212,255,0.1);">📍 Monitoring Locations</h2>
+                    <div class="table-container">
+                        <table class="locations-table">
+                            <thead>
+                                <tr>
+                                    <th>Location</th>
+                                    <th>Current Level</th>
+                                    <th>Threshold</th>
+                                    <th>Status</th>
+                                    <th>Last Updated</th>
+                                    <th>Trend</th>
+                                </tr>
+                            </thead>
+                            <tbody id="locationsTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        // AUTHENTICATION CHECK
+        // ═══════════════════════════════════════════════════════════════
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            if (!token || !user) {
+                window.location.href = '/login.html';
+                return;
+            }
+            const userData = JSON.parse(user);
+            document.getElementById('avatarDisplay').textContent = userData.username.substring(0,2).toUpperCase();
+            
+            // Initialize monitoring
+            initializeMonitoring();
+            loadWaterLevelData();
+            setupRealTimeUpdates();
+        });
+
+        // ═══════════════════════════════════════════════════════════════
+        // MONITORING DATA
+        // ═══════════════════════════════════════════════════════════════
+        let monitoringData = [];
+        let trendChart = null;
+
+        async function initializeMonitoring() {
+            await loadWaterLevelData();
+            renderMonitoringCards();
+            renderLocationsTable();
+            createTrendChart();
+        }
+
+        async function loadWaterLevelData() {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch('/api/water-levels/latest', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const result = await response.json();
+                if (result.success) {
+                    monitoringData = result.data || [];
+                } else {
+                    console.warn('API call failed, no data available');
+                    monitoringData = [];
+                }
+            } catch (error) {
+                console.warn('Error loading monitoring data:', error);
+                monitoringData = [];
+            }
+        }
+
+        function renderMonitoringCards() {
+            const grid = document.getElementById('monitoringGrid');
+            grid.innerHTML = monitoringData.map(loc => {
+                const statusClass = `status-${loc.status.toLowerCase()}`;
+                const icon = loc.status === 'Critical' ? '🔴' : loc.status === 'High' ? '🟠' : loc.status === 'Moderate' ? '🟡' : '🟢';
+                return `
+                    <div class="monitoring-card">
+                        <div class="location-name">📍 ${loc.location_name || loc.zone || 'Unknown'}</div>
+                        <div class="water-level">${parseFloat(loc.water_level || loc.current_level || 0).toFixed(1)}m</div>
+                        <div class="status-indicator ${statusClass}">
+                            ${icon} ${loc.status || 'Normal'}
+                        </div>
+                        <div style="margin-top:12px;font-size:11px;color:#7080a0;">
+                            Threshold: ${parseFloat(loc.threshold_level || 5.0).toFixed(1)}m
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLocationsTable() {
+            const tbody = document.getElementById('locationsTableBody');
+            tbody.innerHTML = monitoringData.map(loc => {
+                const trend = Math.random() > 0.5 ? '↑' : Math.random() > 0.5 ? '↓' : '→';
+                const trendClass = trend === '↑' ? 'trend-up' : trend === '↓' ? 'trend-down' : 'trend-stable';
+                const statusClass = `status-${loc.status.toLowerCase()}`;
+                return `
+                    <tr>
+                        <td><strong>${loc.location_name || loc.zone || 'Unknown'}</strong></td>
+                        <td>${parseFloat(loc.water_level || loc.current_level || 0).toFixed(2)}m</td>
+                        <td>${parseFloat(loc.threshold_level || 5.0).toFixed(1)}m</td>
+                        <td><span class="status-indicator ${statusClass}">${loc.status || 'Normal'}</span></td>
+                        <td>${loc.recorded_at ? new Date(loc.recorded_at).toLocaleTimeString() : 'Just now'}</td>
+                        <td class="${trendClass}">${trend}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function createTrendChart() {
+            const ctx = document.getElementById('trendChart');
+            if (!ctx) return;
+            
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                    datasets: [
+                        {
+                            label: 'Mathare',
+                            data: [6.2, 6.5, 7.1, 7.8, 8.2, 8.5, 8.5],
+                            borderColor: '#ff6b6b',
+                            tension: 0.4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Dandora',
+                            data: [5.8, 5.9, 6.2, 6.8, 7.0, 7.2, 7.2],
+                            borderColor: '#ffc107',
+                            tension: 0.4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Kasarani',
+                            data: [4.5, 4.8, 5.0, 5.2, 5.1, 5.2, 5.2],
+                            borderColor: '#00d4ff',
+                            tension: 0.4,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#9ca3b8', font: { size: 11 } } }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#9ca3b8', font: { size: 10 } },
+                            grid: { color: 'rgba(0,212,255,0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3b8', font: { size: 10 } },
+                            grid: { color: 'rgba(0,212,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function filterByZone() {
+            const zone = document.getElementById('filterZone').value;
+            if (zone) {
+                const filtered = monitoringData.filter(d => (d.location_name === zone || d.zone === zone));
+                monitoringData = filtered;
+            } else {
+                loadWaterLevelData();
+            }
+            renderMonitoringCards();
+            renderLocationsTable();
+        }
+
+        function refreshData() {
+            const btn = document.getElementById('refreshBtn');
+            btn.textContent = '🔄 Loading...';
+            loadWaterLevelData().then(() => {
+                renderMonitoringCards();
+                renderLocationsTable();
+                btn.textContent = '🔄 Refresh';
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // REAL-TIME SOCKET.IO UPDATES
+        // ═══════════════════════════════════════════════════════════════
+        function setupRealTimeUpdates() {
+            const socket = io();
+            
+            socket.on('connect', () => {
+                console.log('✅ Connected to real-time server (Monitoring)');
+                const user = JSON.parse(localStorage.getItem('user'));
+                if (user) {
+                    socket.emit('join', { userId: user.id, username: user.username });
+                }
+            });
+
+            socket.on('disconnect', () => {
+                console.log('❌ Disconnected from real-time server');
+            });
+
+            // Handle water level updates - this is the main event for monitoring
+            socket.on('waterLevelUpdate', (message) => {
+                console.log('💧 Water level update:', message.data);
+                updateMonitoringData(message.data);
+                showNotification('Water Level Update', `${message.data.location_name}: ${message.data.water_level}m (${message.data.status})`, 'info');
+            });
+
+            // Handle flood risk updates
+            socket.on('floodRiskUpdate', (message) => {
+                console.log('⚠️ Flood risk update:', message.data);
+                updateMonitoringData(message.data);
+                showNotification('Flood Risk Alert', `${message.data.location_name}: ${message.data.risk_level}`, 'warning');
+            });
+
+            // Handle critical alerts
+            socket.on('floodAlert', (message) => {
+                console.log('🚨 Flood alert:', message.data);
+                showNotification('🚨 FLOOD ALERT', message.data.title, 'critical');
+                playAlertSound();
+            });
+
+            // Handle dashboard updates
+            socket.on('dashboardUpdate', (message) => {
+                console.log('📊 Dashboard update:', message.data);
+                // Periodically refresh data
+                refreshData();
+            });
+        }
+
+        function updateMonitoringData(data) {
+            // Find existing location or add new one
+            const index = monitoringData.findIndex(d => 
+                (d.location_name === data.location_name) || (d.zone === data.location_name) ||
+                (d.location_name === data.location_id) || (d.zone === data.location_id)
+            );
+            
+            const updatedData = {
+                location_name: data.location_name || data.location_id,
+                water_level: data.water_level || data.level,
+                threshold_level: data.threshold_level || 5.0,
+                status: data.status || 'Normal',
+                recorded_at: data.recorded_at || new Date()
+            };
+
+            if (index >= 0) {
+                monitoringData[index] = updatedData;
+            } else {
+                monitoringData.unshift(updatedData);
+            }
+
+            renderMonitoringCards();
+            renderLocationsTable();
+        }
+
+        function showNotification(title, message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 16px 24px;
+                border-radius: 8px;
+                background: ${type === 'critical' ? 'linear-gradient(135deg, #ff6b6b, #ee5a6f)' : 
+                           type === 'warning' ? 'linear-gradient(135deg, #ffc107, #ff9800)' : 
+                           'linear-gradient(135deg, #00d4ff, #0099ff)'};
+                color: white;
+                font-size: 14px;
+                font-weight: 600;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+                max-width: 400px;
+            `;
+            toast.innerHTML = `<strong>${title}</strong><br>${message}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+
+            // Update notification count
+            const countEl = document.getElementById('notificationCount');
+            const count = parseInt(countEl.textContent) + 1;
+            countEl.textContent = count;
+        }
+
+        function playAlertSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(400px); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(400px); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        });
+    </script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'flood-monitoring';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>
+

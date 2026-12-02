@@ -1,0 +1,26 @@
+[
+  {
+    "location": "Location 1, Zone-A",
+    "zone": "Zone-A",
+    "type": "Flash Flood",
+    "priority": "High",
+    "status": "Active",
+    "description": "Water overflowing from riverbank areas."
+  },
+  {
+    "location": "Location 2, Zone-B",
+    "zone": "Zone-B",
+    "type": "Water Overflow",
+    "priority": "High",
+    "status": "Monitoring",
+    "description": "Flash flooding in residential areas near river."
+  },
+  {
+    "location": "Location 3, Zone-C",
+    "zone": "Zone-C",
+    "type": "Storm Drain Issue",
+    "priority": "Medium",
+    "status": "Active",
+    "description": "Blocked storm drain causing localized flooding."
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "title": "🚨 CRITICAL: Flood Warning",
+    "message": "Immediate evacuation initiated in Zone-A.",
+    "type": "Critical",
+    "zone": "Zone-A",
+    "status": "Active"
+  },
+  {
+    "title": "🚨 High Alert: Water Overflow",
+    "message": "River banks overflowing in Zone-B area. Residents advised to move to higher ground.",
+    "type": "High",
+    "zone": "Zone-B",
+    "status": "Active"
+  },
+  {
+    "title": "⚠️ Moderate Alert: Drainage Blockage",
+    "message": "Blocked drainage causing flooding in Zone-C. Cleanup team dispatched.",
+    "type": "Moderate",
+    "zone": "Zone-C",
+    "status": "Acknowledged"
+  }
+]

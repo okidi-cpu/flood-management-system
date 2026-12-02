@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerts & Notifications - Flood Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0e27; color: #e0e0e0; line-height: 1.6; }
+        .main-container { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: linear-gradient(180deg, #1a1f3a 0%, #0f1226 100%); color: #e0e0e0; padding: 24px; overflow-y: auto; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar-header { margin-bottom: 30px; }
+        .sidebar-title { font-size: 18px; font-weight: 700; color: #00d4ff; }
+        .sidebar-nav { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #9ca3b8; cursor: pointer; text-decoration: none; transition: all 0.3s; }
+        .nav-item:hover { background: rgba(0, 212, 255, 0.1); color: #00d4ff; }
+        .nav-item.active { background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 255, 0.1) 100%); color: #00d4ff; border-left: 3px solid #00d4ff; }
+        .sidebar-logout { margin-top: 40px; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: #ff6b6b; cursor: pointer; border: none; background: transparent; font-size: 13px; font-weight: 600; }
+        .sidebar-logout:hover { background: rgba(255, 107, 107, 0.1); }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { background: linear-gradient(90deg, #1a1f3a 0%, #16213e 100%); border-bottom: 1px solid rgba(0, 212, 255, 0.1); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 24px; }
+        .page-title { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header-right { display: flex; align-items: center; gap: 16px; }
+        .search-bar { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; padding: 8px 16px; color: #e0e0e0; width: 250px; }
+        .btn-icon { background: rgba(0, 212, 255, 0.1); border: none; border-radius: 8px; padding: 8px; cursor: pointer; color: #00d4ff; font-size: 18px; position: relative; }
+        .notification-badge { position: absolute; top: -5px; right: -5px; background: #ff6b6b; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+        .profile-section { display: flex; align-items: center; gap: 12px; }
+        .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); }
+        .content-area { flex: 1; overflow-y: auto; padding: 32px; }
+        .controls-section { display: flex; justify-content: space-between; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; align-items: center; }
+        .controls-left, .controls-right { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .btn-primary { background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%); border: none; border-radius: 8px; padding: 10px 20px; color: white; cursor: pointer; font-weight: 600; }
+        .btn-secondary { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 8px; padding: 10px 20px; color: #00d4ff; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .btn-secondary:hover { background: rgba(0, 212, 255, 0.2); }
+        .filter-select { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; padding: 10px 16px; color: #e0e0e0; cursor: pointer; }
+        .stats-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 32px; }
+        .stat-card { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; text-align: center; }
+        .stat-card.critical { border-color: #ff6b6b; }
+        .stat-card.high { border-color: #ffc107; }
+        .stat-card.moderate { border-color: #00d4ff; }
+        .stat-card.low { border-color: #4caf50; }
+        .stat-number { font-size: 36px; font-weight: 700; margin-bottom: 8px; }
+        .stat-card.critical .stat-number { color: #ff6b6b; }
+        .stat-card.high .stat-number { color: #ffc107; }
+        .stat-card.moderate .stat-number { color: #00d4ff; }
+        .stat-card.low .stat-number { color: #4caf50; }
+        .stat-label { font-size: 12px; color: #9ca3b8; }
+        .alerts-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; overflow: hidden; margin-bottom: 32px; }
+        .section-title { font-size: 16px; font-weight: 600; color: #e0e0e0; padding: 16px 20px; border-bottom: 1px solid rgba(0, 212, 255, 0.1); }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 16px; text-align: left; font-size: 12px; border-bottom: 1px solid rgba(0, 212, 255, 0.05); }
+        th { background: rgba(0, 212, 255, 0.05); color: #00d4ff; font-weight: 600; }
+        td { color: #9ca3b8; }
+        tbody tr:hover { background: rgba(0, 212, 255, 0.05); }
+        .severity-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+        .severity-critical { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .severity-high { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+        .severity-moderate { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
+        .severity-low { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+        .status-active { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .status-acknowledged { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
+        .status-resolved { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        .action-btn { background: transparent; border: none; cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 4px; transition: all 0.3s; }
+        .action-btn:hover { background: rgba(0, 212, 255, 0.1); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 12px; width: 90%; max-width: 600px; }
+        .modal-header { padding: 20px; border-bottom: 1px solid rgba(0, 212, 255, 0.1); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h2 { font-size: 18px; color: #00d4ff; }
+        .modal-close { background: transparent; border: none; color: #9ca3b8; font-size: 24px; cursor: pointer; }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 20px; border-top: 1px solid rgba(0, 212, 255, 0.1); display: flex; justify-content: flex-end; gap: 12px; }
+        .timeline-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 32px; }
+        .timeline-container { position: relative; height: 200px; margin-top: 16px; }
+        .history-section { background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 12px; padding: 20px; }
+        .history-item { padding: 16px; border-left: 3px solid #00d4ff; background: rgba(0, 212, 255, 0.05); margin-bottom: 12px; border-radius: 0 8px 8px 0; }
+        .history-item.critical { border-color: #ff6b6b; background: rgba(255, 107, 107, 0.1); }
+        .history-item.high { border-color: #ffc107; background: rgba(255, 193, 7, 0.1); }
+        .history-time { font-size: 11px; color: #7080a0; margin-bottom: 4px; }
+        .history-message { font-size: 13px; color: #e0e0e0; }
+        .no-data { text-align: center; padding: 60px 20px; color: #7080a0; }
+        .live-indicator { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(76, 175, 80, 0.1); border-radius: 20px; font-size: 11px; color: #4caf50; margin-left: 12px; }
+        .live-dot { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 212, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.2); border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Alerts & Notifications</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchAlerts" placeholder="Search alerts...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item active" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="filterBtn">📊 Filter</button>
+                    <button class="btn-secondary" id="sortBtn">↕️ Sort</button>
+                    <button class="btn-secondary" id="exportBtn">💾 Export</button>
+                </div>
+                <div class="controls-right">
+                    <select id="filterSeverity" class="filter-select">
+                        <option value="">All Severity Levels</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Moderate">Moderate</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Acknowledged">Acknowledged</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+            </controls-section>
+
+            <!-- Statistics Cards -->
+            <section class="stats-section">
+                <div class="stat-card critical">
+                    <div class="stat-number" id="criticalCount">0</div>
+                    <div class="stat-label">Critical Alerts</div>
+                </div>
+                <div class="stat-card high">
+                    <div class="stat-number" id="highCount">0</div>
+                    <div class="stat-label">High Priority</div>
+                </div>
+                <div class="stat-card moderate">
+                    <div class="stat-number" id="moderateCount">0</div>
+                    <div class="stat-label">Moderate Alerts</div>
+                </div>
+                <div class="stat-card low">
+                    <div class="stat-number" id="lowCount">0</div>
+                    <div class="stat-label">Low Priority</div>
+                </div>
+            </section>
+
+            <!-- Alerts Table -->
+            <section class="alerts-section">
+                <h2 class="section-title">All Alerts</h2>
+                
+                <div class="table-container">
+                    <table class="alerts-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Severity</th>
+                                <th>Message</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Time</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            <tr><td colspan="7" style="text-align:center;padding:32px;">Loading alerts...</td></tr>
+                        </tbody>
+                    </table>
+                    <div id="noAlertsMessage" class="no-data" style="display: none;">
+                        No alerts found
+                    </div>
+                </div>
+            </section>
+
+            <!-- Alert Details Modal -->
+            <div id="alertModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 id="modalTitle">Alert Details</h2>
+                        <button class="modal-close" id="modalClose">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="modalCancel">Close</button>
+                        <button class="btn-primary" id="modalAction">Acknowledge</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Timeline -->
+            <section class="timeline-section">
+                <h2 class="section-title">Alert Timeline (Last 24 Hours)</h2>
+                <div class="timeline-container">
+                    <canvas id="timelineChart" height="100"></canvas>
+                </div>
+            </section>
+
+            <!-- Alert History -->
+            <section class="history-section">
+                <h2 class="section-title">Recent Alert History</h2>
+                <div class="history-list" id="historyList">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        // AUTHENTICATION CHECK
+        // ═══════════════════════════════════════════════════════════════
+        let alertsData = [];
+        let notificationCount = 0;
+
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            if (!token || !user) {
+                window.location.href = '/login.html';
+                return;
+            }
+            
+            // Initialize alerts page
+            loadAlerts();
+            setupRealTimeUpdates();
+            setupModalHandlers();
+        });
+
+        // ═══════════════════════════════════════════════════════════════
+        // LOAD ALERTS DATA
+        // ═══════════════════════════════════════════════════════════════
+        async function loadAlerts() {
+            const token = localStorage.getItem('token');
+            const tbody = document.getElementById('alertsTableBody');
+            
+            try {
+                const response = await fetch('/api/alerts', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                const result = await response.json();
+                console.log('API Response:', result);
+
+                if (!response.ok) {
+                    console.error('API Error:', result);
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:#ff6b6b;">Error: ${result.message || 'Failed to load alerts'}</td></tr>`;
+                    alertsData = [];
+                    return;
+                }
+
+                if (result.success && result.data) {
+                    alertsData = result.data;
+                    console.log(`Loaded ${alertsData.length} alerts`);
+                } else {
+                    console.warn('API call succeeded but no data returned');
+                    alertsData = [];
+                }
+            } catch (error) {
+                console.error('Error loading alerts data:', error);
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:#ff6b6b;">Error loading alerts: ${error.message}</td></tr>`;
+                alertsData = [];
+            }
+
+            renderAlertsTable();
+            updateStats();
+            renderHistory();
+        }
+
+        function renderAlertsTable() {
+            const tbody = document.getElementById('alertsTableBody');
+            const noAlerts = document.getElementById('noAlertsMessage');
+            
+            if (alertsData.length === 0) {
+                tbody.innerHTML = '';
+                noAlerts.style.display = 'block';
+                return;
+            }
+            
+            noAlerts.style.display = 'none';
+            tbody.innerHTML = alertsData.map(alert => {
+                const severityClass = `severity-${alert.type.toLowerCase()}`;
+                const statusClass = `status-${alert.status.toLowerCase().replace(' ', '-')}`;
+                return `
+                    <tr>
+                        <td>#${alert.alert_id}</td>
+                        <td><span class="severity-badge ${severityClass}">${alert.type}</span></td>
+                        <td><strong>${alert.title}</strong><br><small style="color:#7080a0">${alert.message}</small></td>
+                        <td>📍 ${alert.zone}</td>
+                        <td><span class="status-badge ${statusClass}">${alert.status}</span></td>
+                        <td>${new Date(alert.created_at).toLocaleString()}</td>
+                        <td>
+                            <button class="action-btn" onclick="viewAlert(${alert.alert_id})" title="View">👁️</button>
+                            ${alert.status === 'Active' ? `<button class="action-btn" onclick="acknowledgeAlert(${alert.alert_id})" title="Acknowledge">✓</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const stats = {
+                Critical: alertsData.filter(a => a.type === 'Critical' && a.status === 'Active').length,
+                High: alertsData.filter(a => a.type === 'High' && a.status === 'Active').length,
+                Moderate: alertsData.filter(a => a.type === 'Moderate' && a.status === 'Active').length,
+                Low: alertsData.filter(a => a.type === 'Low' && a.status === 'Active').length
+            };
+            
+            document.getElementById('criticalCount').textContent = stats.Critical;
+            document.getElementById('highCount').textContent = stats.High;
+            document.getElementById('moderateCount').textContent = stats.Moderate;
+            document.getElementById('lowCount').textContent = stats.Low;
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            const recentAlerts = alertsData.slice(0, 5);
+            
+            historyList.innerHTML = recentAlerts.map(alert => {
+                const itemClass = alert.type.toLowerCase();
+                return `
+                    <div class="history-item ${itemClass}">
+                        <div class="history-time">${new Date(alert.created_at).toLocaleString()}</div>
+                        <div class="history-message"><strong>${alert.title}</strong> - ${alert.zone} (${alert.type})</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // REAL-TIME SOCKET.IO UPDATES
+        // ═══════════════════════════════════════════════════════════════
+        function setupRealTimeUpdates() {
+            const socket = io();
+            
+            socket.on('connect', () => {
+                console.log('✅ Connected to real-time server (Alerts)');
+                const user = JSON.parse(localStorage.getItem('user'));
+                if (user) {
+                    socket.emit('join', { userId: user.id, username: user.username });
+                }
+            });
+
+            socket.on('disconnect', () => {
+                console.log('❌ Disconnected from real-time server');
+            });
+
+            // Handle new flood alerts - main event for this page
+            socket.on('floodAlert', (message) => {
+                console.log('🚨 New flood alert received:', message.data);
+                addNewAlert(message.data);
+                showNotification('🚨 FLOOD ALERT', message.data.title, 'critical');
+                playAlertSound();
+            });
+
+            // Handle alert updates
+            socket.on('alert', (message) => {
+                console.log('🔔 Alert update received:', message.data);
+                updateExistingAlert(message.data);
+            });
+
+            // Handle water level updates that might trigger alerts
+            socket.on('waterLevelUpdate', (message) => {
+                console.log('💧 Water level update:', message.data);
+                if (message.data.status === 'Critical' || message.data.status === 'High') {
+                    showNotification('Water Level Alert', `${message.data.location_name}: ${message.data.status}`, 'warning');
+                }
+            });
+
+            // Handle flood risk updates
+            socket.on('floodRiskUpdate', (message) => {
+                console.log('⚠️ Flood risk update:', message.data);
+                showNotification('Flood Risk Update', `${message.data.location_name}: ${message.data.risk_level}`, 'warning');
+            });
+        }
+
+        function addNewAlert(alertData) {
+            // Add to alerts data
+            const newAlert = {
+                alert_id: alertData.alert_id || Date.now(),
+                title: alertData.title || alertData.message,
+                message: alertData.message,
+                type: alertData.type,
+                zone: alertData.zone,
+                status: alertData.status || 'Active',
+                created_at: alertData.created_at || new Date().toISOString()
+            };
+            
+            alertsData.unshift(newAlert);
+            
+            // Re-render
+            renderAlertsTable();
+            updateStats();
+            renderHistory();
+            
+            // Update notification count
+            notificationCount++;
+            document.getElementById('notificationCount').textContent = notificationCount;
+        }
+
+        function updateExistingAlert(alertData) {
+            const index = alertsData.findIndex(a => a.alert_id === alertData.alert_id);
+            if (index >= 0) {
+                alertsData[index] = { ...alertsData[index], ...alertData };
+                renderAlertsTable();
+                updateStats();
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ALERT ACTIONS
+        // ═══════════════════════════════════════════════════════════════
+        function viewAlert(id) {
+            const alert = alertsData.find(a => a.alert_id === id);
+            if (!alert) return;
+            
+            document.getElementById('modalTitle').textContent = `${alert.type} Alert - ${alert.zone}`;
+            document.getElementById('modalBody').innerHTML = `
+                <div style="margin-bottom:16px">
+                    <strong style="color:#00d4ff">Title:</strong><br>
+                    ${alert.title}
+                </div>
+                <div style="margin-bottom:16px">
+                    <strong style="color:#00d4ff">Message:</strong><br>
+                    ${alert.message}
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                    <div>
+                        <strong style="color:#00d4ff">Location:</strong><br>
+                        ${alert.zone}
+                    </div>
+                    <div>
+                        <strong style="color:#00d4ff">Status:</strong><br>
+                        ${alert.status}
+                    </div>
+                    <div>
+                        <strong style="color:#00d4ff">Created:</strong><br>
+                        ${new Date(alert.created_at).toLocaleString()}
+                    </div>
+                </div>
+            `;
+            document.getElementById('alertModal').classList.add('active');
+        }
+
+        async function acknowledgeAlert(id) {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`/api/alerts/${id}/status`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ status: 'Acknowledged' })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    const index = alertsData.findIndex(a => a.alert_id === id);
+                    if (index >= 0) {
+                        alertsData[index].status = 'Acknowledged';
+                    }
+                    renderAlertsTable();
+                    updateStats();
+                    showNotification('Success', 'Alert acknowledged', 'info');
+                }
+            } catch (error) {
+                // Update locally even if API fails
+                const index = alertsData.findIndex(a => a.alert_id === id);
+                if (index >= 0) {
+                    alertsData[index].status = 'Acknowledged';
+                }
+                renderAlertsTable();
+                updateStats();
+            }
+        }
+
+        function setupModalHandlers() {
+            document.getElementById('modalClose').addEventListener('click', () => {
+                document.getElementById('alertModal').classList.remove('active');
+            });
+            document.getElementById('modalCancel').addEventListener('click', () => {
+                document.getElementById('alertModal').classList.remove('active');
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // NOTIFICATIONS
+        // ═══════════════════════════════════════════════════════════════
+        function showNotification(title, message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 16px 24px;
+                border-radius: 8px;
+                background: ${type === 'critical' ? 'linear-gradient(135deg, #ff6b6b, #ee5a6f)' : 
+                           type === 'warning' ? 'linear-gradient(135deg, #ffc107, #ff9800)' : 
+                           'linear-gradient(135deg, #00d4ff, #0099ff)'};
+                color: white;
+                font-size: 14px;
+                font-weight: 600;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+                max-width: 400px;
+            `;
+            toast.innerHTML = `<strong>${title}</strong><br>${message}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        function playAlertSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(400px); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(400px); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        });
+    </script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'alerts-notifications';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>

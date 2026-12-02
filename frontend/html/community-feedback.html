@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Feedback - Flood Management System</title>
+    
+    <!-- Global Styles -->
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    
+    <!-- Page-Specific Styles -->
+    <link rel="stylesheet" href="../css/pages/feedback.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Community Feedback</h1>
+        </div>
+        <div class="header-right">
+            <input type="text" class="search-bar" id="searchFeedback" placeholder="Search feedback...">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item active" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-left">
+                    <button class="btn-primary" id="addFeedbackBtn">➕ Add Feedback</button>
+                    <button class="btn-secondary" id="filterBtn">📊 Filter</button>
+                    <button class="btn-secondary" id="exportBtn">💾 Export</button>
+                </div>
+                <div class="controls-right">
+                    <select id="filterType" class="filter-select">
+                        <option value="">All Types</option>
+                        <option value="Issue">Issue Report</option>
+                        <option value="Suggestion">Suggestion</option>
+                        <option value="Compliment">Compliment</option>
+                        <option value="Question">Question</option>
+                    </select>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="New">New</option>
+                        <option value="In Review">In Review</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+            </controls-section>
+
+            <!-- Statistics Section -->
+            <section class="stats-section">
+                <div class="stat-card">
+                    <div class="stat-icon">💬</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Total Feedback</div>
+                        <div class="stat-value" id="totalFeedback">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⭐</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Average Rating</div>
+                        <div class="stat-value" id="avgRating">0.0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Resolved</div>
+                        <div class="stat-value" id="resolvedCount">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Pending</div>
+                        <div class="stat-value" id="pendingCount">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Feedback Cards Section -->
+            <section class="feedback-section">
+                <h2 class="section-title">Community Feedback</h2>
+                
+                <div class="feedback-list" id="feedbackList">
+                    <!-- Populated by JavaScript -->
+                </div>
+                
+                <div id="noFeedbackMessage" class="no-data" style="display: none;">
+                    No feedback found
+                </div>
+            </section>
+
+            <!-- Feedback Details Modal -->
+            <div id="feedbackModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 id="modalTitle">Feedback Details</h2>
+                        <button class="modal-close" id="modalClose">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="modalCancel">Close</button>
+                        <button class="btn-primary" id="modalAction">Mark as Resolved</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add/Edit Feedback Modal -->
+            <div id="editFeedbackModal" class="modal">
+                <div class="modal-content modal-lg">
+                    <div class="modal-header">
+                        <h2 id="editModalTitle">Add Feedback</h2>
+                        <button class="modal-close" id="editModalClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="feedbackForm">
+                            <div class="form-group">
+                                <label for="feedbackName">Your Name *</label>
+                                <input type="text" id="feedbackName" name="name" placeholder="Enter your name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="feedbackEmail">Email Address *</label>
+                                <input type="email" id="feedbackEmail" name="email" placeholder="your@email.com" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="feedbackType">Feedback Type *</label>
+                                    <select id="feedbackType" name="type" required>
+                                        <option value="">Select type</option>
+                                        <option value="Issue">Issue Report</option>
+                                        <option value="Suggestion">Suggestion</option>
+                                        <option value="Compliment">Compliment</option>
+                                        <option value="Question">Question</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="feedbackRating">Rating (1-5) *</label>
+                                    <select id="feedbackRating" name="rating" required>
+                                        <option value="">Select rating</option>
+                                        <option value="1">1 - Poor</option>
+                                        <option value="2">2 - Fair</option>
+                                        <option value="3">3 - Good</option>
+                                        <option value="4">4 - Very Good</option>
+                                        <option value="5">5 - Excellent</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="feedbackLocation">Location (Area/Zone) *</label>
+                                <input type="text" id="feedbackLocation" name="location" placeholder="e.g., North Zone, Downtown" required>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="feedbackMessage">Message *</label>
+                                <textarea id="feedbackMessage" name="message" placeholder="Please provide detailed feedback..." rows="5" required></textarea>
+                            </div>
+
+                            <div class="form-checkbox">
+                                <input type="checkbox" id="feedbackAnonymous" name="anonymous">
+                                <label for="feedbackAnonymous">Submit as Anonymous</label>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="editModalCancel">Cancel</button>
+                        <button class="btn-primary" id="editModalSubmit">Submit Feedback</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rating Distribution Chart -->
+            <section class="chart-section">
+                <h2 class="section-title">Rating Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="ratingChart" height="80"></canvas>
+                </div>
+            </section>
+
+            <!-- Feedback Table -->
+            <section class="table-section">
+                <h2 class="section-title">Feedback List</h2>
+                
+                <div class="table-container">
+                    <table class="feedback-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Rating</th>
+                                <th>Location</th>
+                                <th>Message</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feedbackTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                    <div id="noTableDataMessage" class="no-data" style="display: none;">
+                        No feedback found
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- Global Scripts -->
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <!-- Page-Specific Script -->
+    <script src="../js/pages/feedback.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js"></script>
+
+</body>
+</html>

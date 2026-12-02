@@ -1,0 +1,30 @@
+[
+  {
+    "zone": "Zone-A",
+    "temperature": 24,
+    "rainfall": 45.5,
+    "humidity": 85,
+    "weather_condition": "Heavy Rain"
+  },
+  {
+    "zone": "Zone-B",
+    "temperature": 22,
+    "rainfall": 32.8,
+    "humidity": 78,
+    "weather_condition": "Moderate Rain"
+  },
+  {
+    "zone": "Zone-C",
+    "temperature": 25,
+    "rainfall": 18.2,
+    "humidity": 65,
+    "weather_condition": "Light Rain"
+  },
+  {
+    "zone": "Zone-D",
+    "temperature": 26,
+    "rainfall": 5.0,
+    "humidity": 55,
+    "weather_condition": "Partly Cloudy"
+  }
+]

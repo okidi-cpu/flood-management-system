@@ -1,0 +1,23 @@
+[
+  {
+    "team_name": "RT-001: Zone-A Team",
+    "zone": "Zone-A",
+    "members_count": 8,
+    "status": "Active",
+    "current_deployment": "Zone-A (Critical)"
+  },
+  {
+    "team_name": "RT-002: Zone-B Team",
+    "zone": "Zone-B",
+    "members_count": 6,
+    "status": "Active",
+    "current_deployment": "Zone-B (High Risk)"
+  },
+  {
+    "team_name": "RT-003: Zone-C Team",
+    "zone": "Zone-C",
+    "members_count": 7,
+    "status": "Available",
+    "current_deployment": "N/A"
+  }
+]

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Flood Management System</title>
+    
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/settings.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <h1 class="page-title">Settings</h1>
+        </div>
+        <div class="header-right">
+            <button class="btn-icon" id="notificationBell" title="Notifications">
+                🔔
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+            <div class="profile-section">
+                <img src="https://via.placeholder.com/40" alt="Profile" class="profile-avatar">
+                <div class="profile-dropdown">
+                    <button class="profile-btn">👤 Profile ▼</button>
+                    <div class="dropdown-menu" id="profileMenu">
+                        <a href="#" class="dropdown-item">👤 My Profile</a>
+                        <a href="#" class="dropdown-item">⚙️ Settings</a>
+                        <a href="#" class="dropdown-item">🚪 Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">🚨 Flood Management</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item" data-nav="dashboard">📊 Dashboard</a>
+                <a href="monitoring.html" class="nav-item" data-nav="monitoring">📈 Flood Monitoring</a>
+                <a href="incidents.html" class="nav-item" data-nav="incidents">📋 Incident Reports</a>
+                <a href="alerts.html" class="nav-item" data-nav="alerts">🚨 Alerts & Notifications</a>
+                <a href="evacuation.html" class="nav-item" data-nav="evacuation">🛡️ Evacuation Centers</a>
+                <a href="rescue.html" class="nav-item" data-nav="rescue">👥 Rescue Teams</a>
+                <a href="weather.html" class="nav-item" data-nav="weather">🌧️ Weather Data</a>
+                <a href="map.html" class="nav-item" data-nav="map">🗺️ Risk Zones Map</a>
+                <a href="feedback.html" class="nav-item" data-nav="feedback">💬 Community Feedback</a>
+                <a href="users.html" class="nav-item" data-nav="users">👥 System Users</a>
+                <a href="settings.html" class="nav-item active" data-nav="settings">⚙️ Settings</a>
+            </nav>
+            <button class="sidebar-logout" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <main class="main-content">
+            <section class="settings-container">
+                <div class="settings-nav">
+                    <button class="nav-btn active" data-section="account">👤 Account</button>
+                    <button class="nav-btn" data-section="notifications">🔔 Notifications</button>
+                    <button class="nav-btn" data-section="system">⚙️ System</button>
+                    <button class="nav-btn" data-section="alerts">🚨 Alert Rules</button>
+                    <button class="nav-btn" data-section="backup">💾 Backup & Data</button>
+                    <button class="nav-btn" data-section="about">ℹ️ About</button>
+                </div>
+
+                <!-- Account Settings -->
+                <section class="settings-section active" id="account-section">
+                    <h2 class="section-title">Account Settings</h2>
+                    
+                    <div class="setting-card">
+                        <div class="setting-header">
+                            <h3>Profile Information</h3>
+                        </div>
+                        <form id="profileForm">
+                            <div class="form-group">
+                                <label for="fullName">Full Name</label>
+                                <input type="text" id="fullName" name="fullName" value="Admin User" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="email">Email Address</label>
+                                    <input type="email" id="email" name="email" value="admin@example.com" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="phone">Phone Number</label>
+                                    <input type="tel" id="phone" name="phone" value="+1 (555) 000-0000">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="department">Department</label>
+                                <input type="text" id="department" name="department" value="Emergency Management">
+                            </div>
+
+                            <button type="submit" class="btn-primary">Save Profile</button>
+                        </form>
+                    </div>
+
+                    <div class="setting-card">
+                        <div class="setting-header">
+                            <h3>Change Password</h3>
+                        </div>
+                        <form id="passwordForm">
+                            <div class="form-group">
+                                <label for="currentPassword">Current Password</label>
+                                <input type="password" id="currentPassword" name="currentPassword" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="newPassword">New Password</label>
+                                <input type="password" id="newPassword" name="newPassword" placeholder="At least 8 characters" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="confirmPassword">Confirm Password</label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" required>
+                            </div>
+
+                            <button type="submit" class="btn-primary">Update Password</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- Notification Settings -->
+                <section class="settings-section" id="notifications-section">
+                    <h2 class="section-title">Notification Settings</h2>
+                    
+                    <div class="setting-card">
+                        <div class="toggle-group">
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>Email Notifications</h4>
+                                    <p>Receive alerts via email</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="emailNotify" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>SMS Alerts</h4>
+                                    <p>Critical alerts via text message</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="smsNotify" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>Push Notifications</h4>
+                                    <p>Browser push notifications</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pushNotify" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>Daily Summary</h4>
+                                    <p>Receive daily activity summary</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="dailySummary" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-card">
+                        <h3>Alert Preferences</h3>
+                        <div class="form-group">
+                            <label for="alertLevel">Minimum Alert Level</label>
+                            <select id="alertLevel" name="alertLevel">
+                                <option value="Critical">Critical Only</option>
+                                <option value="High" selected>High and Above</option>
+                                <option value="Medium">Medium and Above</option>
+                                <option value="Low">All Alerts</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quietHours">Quiet Hours (No notifications)</label>
+                            <div class="time-range">
+                                <input type="time" id="quietStart" name="quietStart" value="22:00">
+                                <span> to </span>
+                                <input type="time" id="quietEnd" name="quietEnd" value="06:00">
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-primary" id="saveNotifications">Save Preferences</button>
+                    </div>
+                </section>
+
+                <!-- System Settings -->
+                <section class="settings-section" id="system-section">
+                    <h2 class="section-title">System Settings</h2>
+                    
+                    <div class="setting-card">
+                        <h3>Data Refresh Intervals</h3>
+                        <div class="form-group">
+                            <label for="refreshMonitoring">Flood Monitoring Refresh (minutes)</label>
+                            <input type="number" id="refreshMonitoring" name="refreshMonitoring" min="1" max="60" value="2">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="refreshAlerts">Alerts Refresh (minutes)</label>
+                            <input type="number" id="refreshAlerts" name="refreshAlerts" min="1" max="60" value="1">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="refreshDashboard">Dashboard Refresh (minutes)</label>
+                            <input type="number" id="refreshDashboard" name="refreshDashboard" min="1" max="60" value="5">
+                        </div>
+
+                        <button type="button" class="btn-primary" id="saveRefresh">Save Intervals</button>
+                    </div>
+
+                    <div class="setting-card">
+                        <h3>Display Settings</h3>
+                        <div class="toggle-group">
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>Dark Mode</h4>
+                                    <p>Enable dark theme</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="darkMode">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>Compact View</h4>
+                                    <p>Reduce spacing and padding</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="compactView">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <h4>Show Tooltips</h4>
+                                    <p>Display helpful information on hover</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="showTooltips" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Alert Rules -->
+                <section class="settings-section" id="alerts-section">
+                    <h2 class="section-title">Alert Rules Configuration</h2>
+                    
+                    <div class="setting-card">
+                        <h3>Critical Level Threshold</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="criticalLevel">Water Level (meters)</label>
+                                <input type="number" id="criticalLevel" name="criticalLevel" min="0" step="0.1" value="7.0">
+                            </div>
+                            <div class="form-group">
+                                <label for="criticalDuration">Duration (hours)</label>
+                                <input type="number" id="criticalDuration" name="criticalDuration" min="0" step="0.5" value="2">
+                            </div>
+                        </div>
+
+                        <h3 style="margin-top: 24px;">High Level Threshold</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="highLevel">Water Level (meters)</label>
+                                <input type="number" id="highLevel" name="highLevel" min="0" step="0.1" value="5.5">
+                            </div>
+                            <div class="form-group">
+                                <label for="highDuration">Duration (hours)</label>
+                                <input type="number" id="highDuration" name="highDuration" min="0" step="0.5" value="1">
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-primary" id="saveAlertRules">Save Alert Rules</button>
+                    </div>
+                </section>
+
+                <!-- Backup & Data -->
+                <section class="settings-section" id="backup-section">
+                    <h2 class="section-title">Backup & Data Management</h2>
+                    
+                    <div class="setting-card">
+                        <h3>Database Backup</h3>
+                        <p class="setting-description">Last backup: 2 hours ago</p>
+                        <div class="button-group">
+                            <button type="button" class="btn-primary" id="backupNow">💾 Backup Now</button>
+                            <button type="button" class="btn-secondary" id="scheduleBackup">📅 Schedule Backup</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-card">
+                        <h3>Export Data</h3>
+                        <p class="setting-description">Export system data for analysis</p>
+                        <div class="export-options">
+                            <button type="button" class="btn-secondary" id="exportIncidents">📊 Export Incidents</button>
+                            <button type="button" class="btn-secondary" id="exportAlerts">📊 Export Alerts</button>
+                            <button type="button" class="btn-secondary" id="exportMonitoring">📊 Export Monitoring</button>
+                            <button type="button" class="btn-secondary" id="exportAll">📊 Export All Data</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-card danger">
+                        <h3>Danger Zone</h3>
+                        <p class="setting-description">Irreversible actions - proceed with caution</p>
+                        <button type="button" class="btn-danger" id="clearCache">🗑️ Clear Cache</button>
+                        <button type="button" class="btn-danger" id="resetSettings">⚠️ Reset to Default</button>
+                    </div>
+                </section>
+
+                <!-- About -->
+                <section class="settings-section" id="about-section">
+                    <h2 class="section-title">About System</h2>
+                    
+                    <div class="setting-card">
+                        <div class="about-info">
+                            <div class="info-row">
+                                <span class="label">System Name:</span>
+                                <span class="value">Flood Management System</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">Version:</span>
+                                <span class="value">1.0.0</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">Build Date:</span>
+                                <span class="value">March 2024</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">Database:</span>
+                                <span class="value">MySQL 8.0</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">API Version:</span>
+                                <span class="value">v1.0</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">Server Status:</span>
+                                <span class="value">✅ Online</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-card">
+                        <h3>System Information</h3>
+                        <div class="system-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Total Users:</span>
+                                <span class="stat-value">45</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Active Sessions:</span>
+                                <span class="stat-value">12</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Database Size:</span>
+                                <span class="stat-value">256 MB</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Uptime:</span>
+                                <span class="stat-value">45 days</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-card">
+                        <h3>Support & Documentation</h3>
+                        <div class="button-group">
+                            <button type="button" class="btn-secondary" id="viewDocs">📚 View Documentation</button>
+                            <button type="button" class="btn-secondary" id="contactSupport">💬 Contact Support</button>
+                            <button type="button" class="btn-secondary" id="viewLicense">⚖️ View License</button>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="../js/utils.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/pages/settings.js"></script>
+
+    <!-- Walkthrough System -->
+    <link rel="stylesheet" href="/css/walkthrough.css" />
+    <script src="/js/walkthrough-configs.js"></script>
+    <script src="/js/walkthrough.js">
+        // Start page-specific walkthrough
+        function startPageTour() {
+            const pageMap = {
+                'dashboard': 'dashboard_overview',
+                'flood-monitoring': 'flood_monitoring',
+                'incident-reports': 'incident_reports',
+                'alerts-notifications': 'alerts_notifications',
+                'evacuation-centers': 'evacuation_centers',
+                'rescue-teams': 'rescue_teams',
+                'weather-data': 'weather_data',
+                'risk-zones-map': 'risk_map',
+                'settings': 'settings_overview'
+            };
+            
+            const pageName = 'settings';
+            const walkthroughId = pageMap[pageName];
+            
+            if (walkthroughId && window.walkthroughManager) {
+                window.walkthroughManager.startWalkthrough(walkthroughId);
+            } else {
+                console.warn('Walkthrough not found for page:', pageName);
+            }
+        }
+
+</html>
